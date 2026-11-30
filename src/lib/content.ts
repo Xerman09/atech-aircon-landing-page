@@ -1,12 +1,20 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  BarChart3,
   CalendarCheck,
   ClipboardList,
+  Clock,
+  Database,
+  FileSpreadsheet,
   FileText,
   Globe,
+  Lock,
   MapPin,
   ReceiptText,
   ShieldCheck,
+  Store,
+  UserCheck,
+  Users,
   Wallet,
   Wrench,
 } from "lucide-react";
@@ -18,6 +26,7 @@ import {
 
 export interface Feature {
   icon: LucideIcon;
+  pillar: string;
   title: string;
   body: string;
 }
@@ -25,33 +34,172 @@ export interface Feature {
 export const features: Feature[] = [
   {
     icon: Globe,
-    title: "Your own booking page",
-    body: "Customers find your services, coverage areas and rates, then send a booking request that lands straight in your inquiry queue.",
+    pillar: "Front desk",
+    title: "Your own booking storefront",
+    body: "Publish your logo, brand colors, service rates, AC catalog and coverage areas on a dedicated page customers can book from right away.",
   },
   {
     icon: ClipboardList,
-    title: "Customer records with map pins",
-    body: "Turn an inquiry into a customer in one click. Save the exact location so technicians can open directions on their phone.",
+    pillar: "Front desk",
+    title: "Lead queue with one click CRM",
+    body: "Review web booking requests with recorded RA 10173 consent, then convert qualified leads into permanent customer profiles in one click.",
+  },
+  {
+    icon: MapPin,
+    pillar: "Field ops",
+    title: "Customer geotagging and map pins",
+    body: "Save exact GPS coordinates with your browser or phone location, view all customer pins on OpenStreetMap and launch driving directions.",
   },
   {
     icon: Wrench,
-    title: "Every AC unit, every visit",
-    body: "Track brand, type, horsepower, inverter status and serial number per unit, with the full cleaning and repair history behind it.",
+    pillar: "Field ops",
+    title: "AC unit registry per customer",
+    body: "Track brand, model, unit type, horsepower, inverter status, serial number, room location and warranty date under each customer.",
   },
   {
     icon: CalendarCheck,
-    title: "PMS reminders that surface themselves",
-    body: "Set the next preventive maintenance date after each service. Units due for PMS show up on your dashboard before customers call.",
+    pillar: "Field ops",
+    title: "Service history and PMS reminders",
+    body: "Record cleanings, repairs and freon used after every visit. Units overdue or due within 30 days surface automatically on your dashboard.",
   },
   {
     icon: ReceiptText,
-    title: "Job orders and invoices",
-    body: "Combine unit sales, labor and parts on one bill in pesos. Balances carry into accounts receivable automatically.",
+    pillar: "Billing",
+    title: "Combined unit and service invoicing",
+    body: "Create job orders or invoices mixing AC unit sales, labor and parts on one peso bill with taxes, discounts and live balance calculation.",
   },
   {
     icon: Wallet,
-    title: "Payments and collections",
-    body: "Post cash, GCash and bank transfer payments with reference and OR numbers. Partial payments update the balance right away.",
+    pillar: "Collections",
+    title: "AR ledger and payment posting",
+    body: "Record partial or full cash, GCash and bank transfer payments with reference and OR numbers, protected against duplicate submissions.",
+  },
+  {
+    icon: FileSpreadsheet,
+    pillar: "Expenses",
+    title: "Expense tracker with receipts",
+    body: "Log COGS parts, fuel, field operations and overhead expenses with supplier receipt image uploads stored privately for your team.",
+  },
+  {
+    icon: BarChart3,
+    pillar: "Reports",
+    title: "AR aging and Net Income P&L",
+    body: "Monitor unpaid receivables across aging buckets and inspect sales, expenses and net profit with an accrual or cash basis toggle.",
+  },
+];
+
+export interface WorkflowStage {
+  step: string;
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+}
+
+export const workflowStages: WorkflowStage[] = [
+  {
+    step: "01",
+    icon: Store,
+    title: "Public booking",
+    detail: "Customer selects a service and submits consent on your storefront.",
+  },
+  {
+    step: "02",
+    icon: MapPin,
+    title: "CRM and map pin",
+    detail: "Team converts the lead and saves GPS coordinates for field dispatch.",
+  },
+  {
+    step: "03",
+    icon: Wrench,
+    title: "Unit and PMS log",
+    detail: "Technician logs the visit and sets the next preventive maintenance date.",
+  },
+  {
+    step: "04",
+    icon: ReceiptText,
+    title: "Invoice issued",
+    detail: "Unit sales, labor and parts combine into one trackable peso bill.",
+  },
+  {
+    step: "05",
+    icon: Wallet,
+    title: "AR collected",
+    detail: "Cash, GCash or bank transfer payments update the balance immediately.",
+  },
+  {
+    step: "06",
+    icon: BarChart3,
+    title: "Clear net profit",
+    detail: "P&L and AR aging reports pull straight from your live records.",
+  },
+];
+
+export interface RoleHighlight {
+  icon: LucideIcon;
+  role: string;
+  headline: string;
+  points: string[];
+}
+
+export const roleHighlights: RoleHighlight[] = [
+  {
+    icon: BarChart3,
+    role: "For shop owners",
+    headline: "See daily jobs, cash flow and receivables in one view",
+    points: [
+      "Command center KPIs for today's jobs, open inquiries and overdue PMS",
+      "Accounts receivable aging across Current, 1 to 30, 31 to 60 and 60+ day buckets",
+      "Profit and Loss comparing accrual billed revenue against cash collections",
+    ],
+  },
+  {
+    icon: Wrench,
+    role: "For field technicians",
+    headline: "Arrive with unit history and pin directions ready",
+    points: [
+      "Tap Navigate to open customer coordinates directly in Google Maps",
+      "Check unit specs, room placement and prior freon or parts notes on any phone",
+      "Log completed maintenance and post field payments without duplicate entries",
+    ],
+  },
+  {
+    icon: Users,
+    role: "For local customers",
+    headline: "Discover active shops nearby and book with confidence",
+    points: [
+      "Search listed aircon providers by city and barangay across the Philippines",
+      "Inspect transparent cleaning rates, coverage areas and AC units offered",
+      "Send a booking request in seconds without needing to create an account",
+    ],
+  },
+];
+
+export interface PlatformGuarantee {
+  icon: LucideIcon;
+  title: string;
+  body: string;
+}
+
+export const platformGuarantees: PlatformGuarantee[] = [
+  {
+    icon: Database,
+    title: "Isolated tenant records",
+    body: "Every table scopes rows to your business ID at the database level so records never cross between shops.",
+  },
+  {
+    icon: UserCheck,
+    title: "RA 10173 explicit consent",
+    body: "Public inquiry forms require an active checkbox and record consent wording, version and timestamps.",
+  },
+  {
+    icon: Lock,
+    title: "Tamper evident audit chain",
+    body: "Logins, invoice edits, payment postings and deletions write to a hash chained audit log.",
+  },
+  {
+    icon: Clock,
+    title: "Philippine business defaults",
+    body: "Built for Asia/Manila timezones and Philippine peso formatting, with user selectable timezone settings.",
   },
 ];
 

@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.4.0] - 2026-11-30
+### Changed
+- Upgraded the landing page (`/`) in `src/app/page.tsx` and `src/lib/content.ts` to showcase the full end-to-end platform:
+  - Added dual hero CTAs (`Register your business` + `Find a provider`), dedicated subdomain workspace indicator (`yourshop.aircon.atech.com`), and subtle semantic dark-blue grid hero backdrop.
+  - Upgraded `HeroPreview` into an interactive 4-tab workspace walkthrough (`Dashboard`, `Units & PMS`, `CRM & Map`, `AR & P&L`) with accessible `tablist`/`tab`/`tabpanel` controls.
+  - Added a 6-stage connected lifecycle strip (`workflowStages`), 9 modular platform capability cards across front desk, field ops, billing, collections, expenses, and reports, role-based highlights (`For shop owners`, `For field technicians`, `For local customers`), and a security & RA 10173 guarantees section (`platformGuarantees`).
+  - Fixed hero `<h1>` block-span word spacing for screen readers.
+- Added Vitest tests in `src/components/HeroPreview.test.tsx` (48 unit tests total) and Playwright E2E coverage in `e2e/landing.spec.ts` (12 E2E tests total across `1440px` desktop and `375px` mobile).
+
 ## [0.3.1] - 2026-11-30
 ### Security & Fixes
 - `BUG-003`: Aligned `/privacy` Security section disclosures with active implemented controls.
