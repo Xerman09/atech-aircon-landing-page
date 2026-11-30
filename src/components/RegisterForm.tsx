@@ -1,0 +1,460 @@
+"use client";
+
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, XCircle } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { ApiError } from "@/lib/api";
+import { plans } from "@/lib/content";
+import {
+  FIELD_ORDER,
+  adminLoginUrl,
+  checkSlug,
+  isPlanId,
+  slugError,
+  submitRegistration,
+  suggestSlug,
+  validateAll,
+  validateField,
+  type FieldErrors,
+  type RegistrationField,
+  type RegistrationValues,
+  type SlugCheck,
+} from "@/lib/registration";
+import { siteConfig } from "@/lib/site";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import { Turnstile, turnstileSiteKey } from "./Turnstile";
+import { buttonClasses } from "./ui/ButtonLink";
+
+const LABELS: Record<RegistrationField, string> = {
+  business_name: "Business name",
+  slug: "Page address",
+  city: "City",
+  barangay: "Barangay",
+  owner_name: "Your full name",
+  email: "Email",
+  phone: "Mobile number",
+  password: "Password",
+  plan: "Plan",
+  accept_terms: "Terms and privacy",
+};
+
+const inputClass =
+  "min-h-11 w-full rounded-lg border bg-surface px-4 py-2 body-3 text-fg placeholder:text-fg-muted transition-colors duration-300 ease-base aria-[invalid=true]:border-destructive border-border-strong";
+
+type SlugStatus = { state: "idle" } | { state: "checking" } | { state: "available" } | { state: "unavailable"; reason: string } | { state: "error" };
+
+/** Redirect hook, replaceable in tests. */
+export const navigation = { assign: (url: string) => window.location.assign(url) };
+
+export function RegisterForm() {
+  const params = useSearchParams();
+  const initialPlan = params.get("plan");
+  const [values, setValues] = useState<RegistrationValues>({
+    business_name: "",
+    slug: "",
+    owner_name: "",
+    email: "",
+    phone: "",
+    password: "",
+    city: "",
+    barangay: "",
+    plan: isPlanId(initialPlan) ? initialPlan : "free",
+    accept_terms: false,
+  });
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<{ field: RegistrationField; message: string }[]>([]);
+  const [botToken, setBotToken] = useState<string | null>(null);
+  const [botReset, setBotReset] = useState(0);
+  const [done, setDone] = useState<{ name: string; url: string } | null>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
+  const [focusSummaryTick, setFocusSummaryTick] = useState(0);
+
+  // ---- live slug availability (debounced 300ms; result tagged by slug so stale answers are ignored)
+  const debouncedSlug = useDebouncedValue(values.slug, 300);
+  const [slugResult, setSlugResult] = useState<{ slug: string; check: SlugCheck | null } | null>(null);
+  const localSlugError = values.slug ? slugError(values.slug) : null;
+  useEffect(() => {
+    if (!debouncedSlug || slugError(debouncedSlug)) return;
+    const ctrl = new AbortController();
+    checkSlug(debouncedSlug, { signal: ctrl.signal })
+      .then((check) => setSlugResult({ slug: debouncedSlug, check }))
+      .catch((e: unknown) => {
+        if (!(e instanceof DOMException && e.name === "AbortError")) setSlugResult({ slug: debouncedSlug, check: null });
+      });
+    return () => ctrl.abort();
+  }, [debouncedSlug]);
+
+  let slugStatus: SlugStatus = { state: "idle" };
+  if (values.slug && !localSlugError) {
+    if (slugResult?.slug !== values.slug) slugStatus = { state: "checking" };
+    else if (!slugResult.check) slugStatus = { state: "error" };
+    else slugStatus = slugResult.check.available ? { state: "available" } : { state: "unavailable", reason: slugResult.check.reason ?? "This address is not available." };
+  }
+
+  useEffect(() => {
+    if (focusSummaryTick > 0) summaryRef.current?.focus();
+  }, [focusSummaryTick]);
+  useEffect(() => {
+    if (done) doneRef.current?.focus();
+  }, [done]);
+
+  const set = <K extends RegistrationField>(field: K, value: RegistrationValues[K]) => {
+    setValues((prev) => {
+      const next = { ...prev, [field]: value };
+      if (field === "business_name" && !slugTouched) next.slug = suggestSlug(String(value));
+      return next;
+    });
+    // Clear a shown error as soon as the field becomes valid.
+    if (errors[field]) {
+      setErrors((prev) => {
+        const nextValues = { ...values, [field]: value };
+        const e = validateField(field, nextValues);
+        return { ...prev, [field]: e ?? undefined };
+      });
+    }
+  };
+
+  const blur = (field: RegistrationField) => {
+    const e = validateField(field, values);
+    setErrors((prev) => ({ ...prev, [field]: e ?? undefined }));
+  };
+
+  const onBotToken = useCallback((t: string | null) => setBotToken(t), []);
+
+  function showErrors(next: FieldErrors) {
+    setErrors(next);
+    setSummary(FIELD_ORDER.filter((f) => next[f]).map((f) => ({ field: f, message: next[f] as string })));
+    setFocusSummaryTick((t) => t + 1);
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    const next = validateAll(values);
+    if (slugStatus.state === "unavailable") next.slug = slugStatus.reason;
+    if (turnstileSiteKey && !botToken) {
+      setFormError("Please complete the human check before creating your account.");
+    }
+    if (Object.keys(next).length > 0) {
+      showErrors(next);
+      return;
+    }
+    if (turnstileSiteKey && !botToken) {
+      setSummary([]);
+      setFocusSummaryTick((t) => t + 1);
+      return;
+    }
+    setSummary([]);
+    setSubmitting(true);
+    try {
+      const result = await submitRegistration(values, botToken);
+      const url = adminLoginUrl(result.business.slug);
+      setDone({ name: result.business.name, url });
+      setTimeout(() => navigation.assign(url), 2500);
+    } catch (err) {
+      setBotReset((n) => n + 1);
+      if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
+        showErrors(err.fields as FieldErrors);
+      } else {
+        setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+        setFocusSummaryTick((t) => t + 1);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <div ref={doneRef} tabIndex={-1} role="status" className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-surface px-6 py-12 text-center outline-none">
+        <CheckCircle2 aria-hidden="true" className="size-10 text-success" />
+        <h2 className="heading-5 text-fg">{done.name} is registered</h2>
+        <p className="max-w-md body-3 text-fg-muted">Your workspace is ready. Taking you to your admin sign in page now. Your listing appears in the directory once ATech approves it.</p>
+        <a href={done.url} className={buttonClasses("primary", "md")}>
+          Go to admin sign in
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </a>
+      </div>
+    );
+  }
+
+  const hasProblems = summary.length > 0 || formError;
+  const host = siteConfig.tenantAppUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+
+  return (
+    <form noValidate onSubmit={onSubmit} aria-describedby="required-note" className="flex flex-col gap-8">
+      <p id="required-note" className="body-6 text-fg-muted">
+        All fields are required unless marked optional.
+      </p>
+
+      {hasProblems && (
+        <div ref={summaryRef} tabIndex={-1} role="alert" aria-labelledby="error-summary-title" className="flex flex-col gap-2 rounded-xl border border-destructive bg-surface p-4 outline-none focus-visible:outline-3">
+          <h2 id="error-summary-title" className="flex items-center gap-2 title-3 text-destructive">
+            <AlertCircle aria-hidden="true" className="size-5" />
+            {summary.length > 0 ? "Please fix the following" : "We could not create your account"}
+          </h2>
+          {formError && <p className="body-6 text-fg">{formError}</p>}
+          {summary.length > 0 && (
+            <ul className="flex flex-col gap-1 pl-7">
+              {summary.map((s) => (
+                <li key={s.field}>
+                  <a href={`#reg-${s.field}`} className="body-6 text-accent-strong underline underline-offset-4">
+                    {LABELS[s.field]}: {s.message}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <Fieldset legend="Your business">
+        <Field id="reg-business_name" label={LABELS.business_name} error={errors.business_name}>
+          {(p) => <input {...p} type="text" autoComplete="organization" value={values.business_name} onChange={(e) => set("business_name", e.target.value)} onBlur={() => blur("business_name")} className={inputClass} />}
+        </Field>
+        <Field
+          id="reg-slug"
+          label={LABELS.slug}
+          error={errors.slug}
+          hint={`Customers will visit ${host}/sites/${values.slug || "your-business"}`}
+          status={<SlugStatusLine status={slugStatus} localError={values.slug ? localSlugError : null} />}
+        >
+          {(p) => (
+            <input
+              {...p}
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={40}
+              value={values.slug}
+              onChange={(e) => {
+                setSlugTouched(true);
+                set("slug", e.target.value.toLowerCase().replace(/\s+/g, "-"));
+              }}
+              onBlur={() => blur("slug")}
+              className={`${inputClass} font-mono`}
+            />
+          )}
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="reg-city" label={LABELS.city} error={errors.city}>
+            {(p) => <input {...p} type="text" autoComplete="address-level2" value={values.city} onChange={(e) => set("city", e.target.value)} onBlur={() => blur("city")} className={inputClass} />}
+          </Field>
+          <Field id="reg-barangay" label={LABELS.barangay} optional error={errors.barangay}>
+            {(p) => <input {...p} type="text" autoComplete="address-level3" value={values.barangay} onChange={(e) => set("barangay", e.target.value)} onBlur={() => blur("barangay")} className={inputClass} />}
+          </Field>
+        </div>
+      </Fieldset>
+
+      <Fieldset legend="Account owner">
+        <Field id="reg-owner_name" label={LABELS.owner_name} error={errors.owner_name}>
+          {(p) => <input {...p} type="text" autoComplete="name" value={values.owner_name} onChange={(e) => set("owner_name", e.target.value)} onBlur={() => blur("owner_name")} className={inputClass} />}
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="reg-email" label={LABELS.email} error={errors.email}>
+            {(p) => <input {...p} type="email" autoComplete="email" inputMode="email" value={values.email} onChange={(e) => set("email", e.target.value)} onBlur={() => blur("email")} className={inputClass} />}
+          </Field>
+          <Field id="reg-phone" label={LABELS.phone} error={errors.phone} hint="For example 0917 123 4567">
+            {(p) => <input {...p} type="tel" autoComplete="tel" inputMode="tel" value={values.phone} onChange={(e) => set("phone", e.target.value)} onBlur={() => blur("phone")} className={inputClass} />}
+          </Field>
+        </div>
+        <Field id="reg-password" label={LABELS.password} error={errors.password} hint="At least 10 characters with a letter and a number">
+          {(p) => (
+            <div className="relative">
+              <input
+                {...p}
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={values.password}
+                onChange={(e) => set("password", e.target.value)}
+                onBlur={() => blur("password")}
+                className={`${inputClass} pr-14`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                aria-controls="reg-password"
+                className="absolute top-0 right-0 inline-flex size-11 items-center justify-center rounded-lg text-fg-muted hover:text-fg"
+              >
+                {showPassword ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
+              </button>
+            </div>
+          )}
+        </Field>
+      </Fieldset>
+
+      <fieldset id="reg-plan" className="flex flex-col gap-3" aria-describedby="plan-note">
+        <legend className="mb-2 heading-6 text-fg">Plan</legend>
+        <p id="plan-note" className="body-6 text-fg-muted">
+          You can change plans later. Prices are published before public launch.{" "}
+          <Link href="/pricing" className="text-accent-strong underline underline-offset-4">
+            Compare plans
+          </Link>
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {plans.map((p) => (
+            <label key={p.id} className="flex min-h-14 items-start gap-3 rounded-xl border border-border bg-surface p-4 transition-colors duration-300 ease-base has-[:checked]:border-accent has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring hover:bg-surface-muted">
+              <input type="radio" name="plan" value={p.id} checked={values.plan === p.id} onChange={() => set("plan", p.id)} className="mt-1 size-4 accent-[var(--accent-strong)]" />
+              <span className="flex flex-col">
+                <span className="title-3 text-fg">{p.name}</span>
+                <span className="body-6 text-fg-muted">{p.audience}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="reg-accept_terms" className="flex items-start gap-3 body-6 text-fg">
+          <input
+            id="reg-accept_terms"
+            type="checkbox"
+            checked={values.accept_terms}
+            onChange={(e) => set("accept_terms", e.target.checked)}
+            aria-invalid={errors.accept_terms ? true : undefined}
+            aria-describedby={errors.accept_terms ? "reg-accept_terms-error" : undefined}
+            className="mt-0.5 size-5 shrink-0 accent-[var(--accent-strong)]"
+          />
+          <span>
+            I agree to the{" "}
+            <Link href="/terms" target="_blank" className="text-accent-strong underline underline-offset-4">
+              Terms of Service
+            </Link>{" "}
+            and consent to ATech processing my and my business&apos;s data as described in the{" "}
+            <Link href="/privacy" target="_blank" className="text-accent-strong underline underline-offset-4">
+              Privacy Policy
+            </Link>
+            , in line with the Data Privacy Act of 2012 (RA 10173).
+          </span>
+        </label>
+        {errors.accept_terms && <FieldError id="reg-accept_terms-error">{errors.accept_terms}</FieldError>}
+      </div>
+
+      <Turnstile onToken={onBotToken} resetKey={botReset} />
+
+      <button type="submit" disabled={submitting} aria-busy={submitting} className={buttonClasses("primary", "md", "w-full sm:w-auto sm:self-start disabled:opacity-60")}>
+        {submitting ? (
+          <>
+            <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+            Creating your workspace
+          </>
+        ) : (
+          <>
+            Create my workspace
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </>
+        )}
+      </button>
+    </form>
+  );
+}
+
+function Fieldset({ legend, children }: { legend: string; children: ReactNode }) {
+  return (
+    <fieldset className="flex flex-col gap-4">
+      <legend className="mb-2 heading-6 text-fg">{legend}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+interface FieldInputProps {
+  id: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
+  required?: boolean;
+}
+
+function Field({
+  id,
+  label,
+  error,
+  hint,
+  status,
+  optional,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  hint?: string;
+  status?: ReactNode;
+  optional?: boolean;
+  children: (props: FieldInputProps) => ReactNode;
+}) {
+  const uid = useId();
+  const hintId = hint ? `${uid}-hint` : undefined;
+  const statusId = status ? `${uid}-status` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, statusId, errorId].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="title-4 text-fg">
+        {label}
+        {optional && <span className="body-6 text-fg-muted"> (optional)</span>}
+      </label>
+      {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy, required: !optional })}
+      {hint && (
+        <p id={hintId} className="body-6 text-fg-muted [overflow-wrap:anywhere]">
+          {hint}
+        </p>
+      )}
+      {status && (
+        <div id={statusId} aria-live="polite">
+          {status}
+        </div>
+      )}
+      {error && <FieldError id={errorId as string}>{error}</FieldError>}
+    </div>
+  );
+}
+
+function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p id={id} className="flex items-start gap-2 body-6 text-destructive">
+      <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      {children}
+    </p>
+  );
+}
+
+function SlugStatusLine({ status, localError }: { status: SlugStatus; localError: string | null }) {
+  if (localError) return null;
+  switch (status.state) {
+    case "checking":
+      return (
+        <p className="flex items-center gap-2 body-6 text-fg-muted">
+          <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+          Checking availability
+        </p>
+      );
+    case "available":
+      return (
+        <p className="flex items-center gap-2 body-6 text-success">
+          <CheckCircle2 aria-hidden="true" className="size-4" />
+          This address is available
+        </p>
+      );
+    case "unavailable":
+      return (
+        <p className="flex items-center gap-2 body-6 text-destructive">
+          <XCircle aria-hidden="true" className="size-4" />
+          {status.reason}
+        </p>
+      );
+    case "error":
+      return <p className="body-6 text-fg-muted">We could not check availability right now. We will check again when you submit.</p>;
+    default:
+      return null;
+  }
+}

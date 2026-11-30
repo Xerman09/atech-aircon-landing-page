@@ -47,6 +47,8 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code: string,
+    /** Per-field messages from a 409/422 response (`error.details.fields`). */
+    public readonly fields: Record<string, string> = {},
   ) {
     super(message);
     this.name = "ApiError";
@@ -55,13 +57,24 @@ export class ApiError extends Error {
 
 type Fetcher = typeof fetch;
 
-async function request<T>(path: string, params: Record<string, string>, opts: { signal?: AbortSignal; fetcher?: Fetcher; baseUrl?: string } = {}): Promise<{ data: T; meta: ApiEnvelope<T>["meta"] }> {
+export interface RequestOptions {
+  signal?: AbortSignal;
+  fetcher?: Fetcher;
+  baseUrl?: string;
+}
+
+async function request<T>(path: string, params: Record<string, string>, opts: RequestOptions & { method?: "GET" | "POST"; body?: unknown } = {}): Promise<{ data: T; meta: ApiEnvelope<T>["meta"] }> {
   const base = (opts.baseUrl ?? siteConfig.apiUrl).replace(/\/+$/, "");
   const qs = new URLSearchParams(params).toString();
   const url = `${base}${path}${qs ? `?${qs}` : ""}`;
+  const init: RequestInit = { method: opts.method ?? "GET", headers: { Accept: "application/json" }, signal: opts.signal };
+  if (opts.body !== undefined) {
+    init.headers = { Accept: "application/json", "Content-Type": "application/json" };
+    init.body = JSON.stringify(opts.body);
+  }
   let res: Response;
   try {
-    res = await (opts.fetcher ?? fetch)(url, { headers: { Accept: "application/json" }, signal: opts.signal });
+    res = await (opts.fetcher ?? fetch)(url, init);
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw err;
@@ -76,9 +89,15 @@ async function request<T>(path: string, params: Record<string, string>, opts: { 
   }
   if (!res.ok || !body || !body.success || body.data === null) {
     if (res.status === 429) {
-      throw new ApiError("Too many searches in a short time. Please wait a minute and try again.", 429, "rate_limited");
+      throw new ApiError("Too many requests in a short time. Please wait a little and try again.", 429, "rate_limited");
     }
-    throw new ApiError(body?.error?.message ?? "Something went wrong while loading providers.", res.status, body?.error?.code ?? "unknown_error");
+    const fields = body?.error?.details?.fields;
+    throw new ApiError(
+      body?.error?.message ?? "Something went wrong. Please try again.",
+      res.status,
+      body?.error?.code ?? "unknown_error",
+      fields && typeof fields === "object" ? (fields as Record<string, string>) : {},
+    );
   }
   return { data: body.data, meta: body.meta };
 }
@@ -94,7 +113,7 @@ export function providerParams(query: ProviderQuery): Record<string, string> {
   return params;
 }
 
-export async function fetchProviders(query: ProviderQuery, opts: { signal?: AbortSignal; fetcher?: Fetcher; baseUrl?: string } = {}): Promise<{ items: Provider[]; meta: PageMeta }> {
+export async function fetchProviders(query: ProviderQuery, opts: RequestOptions = {}): Promise<{ items: Provider[]; meta: PageMeta }> {
   const { data, meta } = await request<Provider[]>("/public/providers", providerParams(query), opts);
   const m = (meta ?? {}) as Partial<PageMeta>;
   return {
@@ -103,7 +122,17 @@ export async function fetchProviders(query: ProviderQuery, opts: { signal?: Abor
   };
 }
 
-export async function fetchLocations(opts: { signal?: AbortSignal; fetcher?: Fetcher; baseUrl?: string } = {}): Promise<LocationGroup[]> {
+export async function fetchLocations(opts: RequestOptions = {}): Promise<LocationGroup[]> {
   const { data } = await request<LocationGroup[]>("/public/providers/locations", {}, opts);
   return data;
+}
+
+/** POST helper for other modules (registration). */
+export function postJson<T>(path: string, body: unknown, opts: RequestOptions = {}) {
+  return request<T>(path, {}, { ...opts, method: "POST", body });
+}
+
+/** GET helper for other modules. */
+export function getJson<T>(path: string, params: Record<string, string> = {}, opts: RequestOptions = {}) {
+  return request<T>(path, params, opts);
 }

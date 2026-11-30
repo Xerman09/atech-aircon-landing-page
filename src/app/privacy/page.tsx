@@ -62,7 +62,7 @@ export default function PrivacyPage() {
           body: (
             <>
               <p>A booking request is shared only with the business it was sent to. We do not sell personal data and we do not share it for advertising.</p>
-              <p>We use service providers for hosting and infrastructure under written data processing agreements. Map tiles are loaded from OpenStreetMap servers when a map is shown, which exposes the viewer&apos;s IP address to the OpenStreetMap Foundation.</p>
+              <p>We use service providers for hosting and infrastructure under written data processing agreements. The registration form uses Cloudflare Turnstile to block automated sign ups, which processes the visitor&apos;s IP address and browser signals. Map tiles are loaded from OpenStreetMap servers when a map is shown, which exposes the viewer&apos;s IP address to the OpenStreetMap Foundation.</p>
             </>
           ),
         },
