@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.4.1] - 2026-12-01
+### Changed
+- Redesigned the landing page (`src/app/page.tsx`) away from generic dark SaaS template patterns into an authentic, photography-led Philippine aircon servicing landing page:
+  - Switched initial unstored theme default in `ThemeToggle.tsx` (`themeScript`) to bright daylight Light Mode (Dark Mode remains available via the header switch).
+  - Replaced the floating pill header (`SiteHeader.tsx`) with a grounded full-width sticky header (`Services`, `For shops`, `Pricing`, `Find a provider`) and docked the `CookieBanner.tsx` into a slim bottom bar that never overlaps hero CTAs.
+  - Replaced the hero dashboard card and grid/gradient text effects with solid crisp typography paired with authentic HVAC technician photography (`public/images/hero-ac-service.jpg`), a supported unit types strip, and a 3-card photo showcase for Cleaning, Repair & Freon Diagnostics, and Unit Installation (`public/images/service-*.jpg`).
+  - Added a Homeowners vs. Aircon Businesses split section and moved the interactive 4-tab `HeroPreview` into the shop operations walkthrough section (`#features`) with `min-w-0` grid bounds so `375px` mobile viewports render with zero horizontal overflow.
+
 ## [0.4.0] - 2026-11-30
 ### Changed
 - Upgraded the landing page (`/`) in `src/app/page.tsx` and `src/lib/content.ts` to showcase the full end-to-end platform:

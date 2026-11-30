@@ -1,6 +1,6 @@
 # ATech Aircon — Marketing Site — System Documentation
 
-**Version:** 0.4.0
+**Version:** 0.4.1
 
 ## Overview
 SaaS landing page, pricing, provider directory, legal policies and self-service business registration. Deployed to Vercel (https://aircon-atech.vercel.app, later https://aircon.atech.com).
@@ -20,7 +20,7 @@ Part of the ATech Aircon Multi-Tenant Sales & Servicing SaaS Platform (`api/`, `
 ## Routes
 | Route | Purpose |
 | :--- | :--- |
-| `/` | Landing page: hero with interactive 4-tab workspace preview (`HeroPreview`), 6-stage lifecycle strip, problem-to-solution comparison, 9 platform modules grid, role highlights (owners/technicians/customers), tagline reveal, how it works, security & RA 10173 compliance strip, plans, directory teaser, FAQ (with FAQPage JSON-LD), final CTA |
+| `/` | Landing page: daylight-first photo-led hero (`public/images/hero-ac-service.jpg`), supported unit types strip, everyday aircon services showcase (`cleaning`, `repair`, `install` photography), homeowners vs. aircon shops comparison, 6-stage flow + interactive 4-tab `HeroPreview`, 9 modules matrix, role highlights, setup steps, security & RA 10173 guarantees, plans, FAQ (with FAQPage JSON-LD), final CTA |
 | `/pricing` | Plan comparison (prices unpublished: shows "Price to be announced") + pricing FAQ |
 | `/providers` | Provider directory: name search (300ms debounce), searchable City/Barangay comboboxes, pagination, URL-synced filters, skeleton/empty/error states |
 | `/register` | Business registration: slug suggested from the name with live availability (300ms debounce), field validation on blur, focused error summary, password toggle, plan picker (`?plan=` preselects), unticked RA 10173 consent, Turnstile, success state then redirect to `${NEXT_PUBLIC_TENANT_APP_URL}/sites/${slug}/admin/login` |

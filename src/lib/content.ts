@@ -95,6 +95,56 @@ export interface WorkflowStage {
   detail: string;
 }
 
+export interface ServiceShowcase {
+  id: "cleaning" | "repair" | "install";
+  title: string;
+  subtitle: string;
+  alt: string;
+  points: string[];
+}
+
+export const serviceShowcases: ServiceShowcase[] = [
+  {
+    id: "cleaning",
+    title: "General and deep cleaning",
+    subtitle: "Preventive maintenance",
+    alt: "Aircon technician pressure washing split type cooling coils using a protective waterproof wash bag",
+    points: [
+      "Pressure coil wash, drain line flushing and blower sanitization",
+      "Logs service date, parts and next 30 to 90 day PMS reminder",
+    ],
+  },
+  {
+    id: "repair",
+    title: "Repair and freon diagnostics",
+    subtitle: "Troubleshooting",
+    alt: "HVAC technician inspecting dual manifold pressure gauges connected to an outdoor condenser unit",
+    points: [
+      "Checks low cooling, water leaks, ice buildup and electrical faults",
+      "Records exact freon type and kilograms used per unit visit",
+    ],
+  },
+  {
+    id: "install",
+    title: "Unit sales and installation",
+    subtitle: "Supply and setup",
+    alt: "Clean white split type inverter aircon mounted in a sunlit living room above a timber desk",
+    points: [
+      "Combines AC unit pricing, copper piping and mounting in one invoice",
+      "Saves serial number, horsepower, inverter specs and warranty date",
+    ],
+  },
+];
+
+export const supportedUnitTypes: string[] = [
+  "Wall split inverter",
+  "Window type",
+  "Floor mounted",
+  "Ceiling cassette",
+  "Multi split residential",
+  "Light commercial",
+];
+
 export const workflowStages: WorkflowStage[] = [
   {
     step: "01",

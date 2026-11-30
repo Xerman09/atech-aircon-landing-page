@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("landing page renders interactive walkthrough tabs, theme toggle, and zero horizontal overflow", async ({
+test("landing page renders photography-led sections, interactive walkthrough tabs, theme toggle, and zero horizontal overflow", async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("atech-cookie-consent", "rejected"));
@@ -10,12 +10,16 @@ test("landing page renders interactive walkthrough tabs, theme toggle, and zero 
 
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Run your aircon business/i);
-  await expect(page.getByRole("heading", { name: /Every stage feeds the next/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Everything an aircon team needs/i })).toBeVisible();
+  // Defaults to daylight light theme cleanly (not dark-mode AI slop)
+  const startsLight = await page.evaluate(() => !document.documentElement.classList.contains("dark"));
+  expect(startsLight).toBe(true);
+
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Book trusted aircon care/i);
+  await expect(page.getByRole("heading", { name: /Every cleaning, repair and unit install tracked cleanly/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /From web inquiry to paid receipt/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Clear screens for owners, technicians and customers/i })).toBeVisible();
 
-  // Interactive workspace walkthrough tabs
+  // Interactive workspace walkthrough tabs inside platform showcase
   await expect(page.getByRole("tab", { name: "Dashboard" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("tab", { name: "Units & PMS" }).click();
   await expect(page.getByText(/Daikin Split Inverter/i)).toBeVisible();
@@ -30,10 +34,10 @@ test("landing page renders interactive walkthrough tabs, theme toggle, and zero 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
 
-  // Dark mode toggle switches html class
+  // Dark mode toggle switches html class on demand
   await page.getByRole("button", { name: /theme/i }).click();
   const isDarkAfterToggle = await page.evaluate(() => document.documentElement.classList.contains("dark"));
-  expect(typeof isDarkAfterToggle).toBe("boolean");
+  expect(isDarkAfterToggle).toBe(true);
 
   expect(errors).toEqual([]);
 });

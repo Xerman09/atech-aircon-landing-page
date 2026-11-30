@@ -61,19 +61,19 @@ export function HeroPreview() {
   const [activeTab, setActiveTab] = useState<PreviewTabId>("dashboard");
 
   return (
-    <figure className="relative mx-auto w-full max-w-xl">
-      <div className="rounded-3xl border border-border bg-surface p-2 shadow-[0_12px_32px_rgb(15_41_74/0.12)] dark:shadow-none">
+    <figure className="relative mx-auto w-full min-w-0 max-w-xl">
+      <div className="overflow-hidden rounded-3xl border border-border bg-surface p-2 shadow-[0_12px_32px_rgb(15_41_74/0.12)] dark:shadow-none">
         {/* Browser & Tenant URL Chrome */}
-        <div className="flex items-center justify-between gap-3 rounded-t-2xl border-b border-border bg-surface px-4 py-2.5">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-t-2xl border-b border-border bg-surface px-3 py-2.5 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2">
             <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary">
               <Snowflake aria-hidden="true" className="size-3.5 text-accent" />
             </span>
             <span className="truncate caption-5 font-medium text-fg-muted">
-              https://yourshop.aircon.atech.com/admin
+              yourshop.aircon.atech.com/admin
             </span>
           </div>
-          <span className="shrink-0 rounded-full border border-border bg-surface-muted px-2.5 py-0.5 caption-5 font-medium text-accent-strong">
+          <span className="shrink-0 rounded-full border border-border bg-surface-muted px-2 py-0.5 caption-5 font-medium text-accent-strong">
             Sample workspace
           </span>
         </div>

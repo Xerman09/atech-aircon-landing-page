@@ -40,5 +40,5 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   );
 }
 
-/** Inline, render-blocking script: sets the theme class and the `js` marker before first paint. */
-export const themeScript = `(function(){try{var d=document.documentElement;d.classList.add('js');var s=localStorage.getItem('${STORAGE_KEY}');var m=window.matchMedia('(prefers-color-scheme: dark)').matches;if(s==='dark'||(!s&&m)){d.classList.add('dark')}}catch(e){}})();`;
+/** Inline, render-blocking script: defaults to clean daylight light theme unless visitor explicitly picks dark. */
+export const themeScript = `(function(){try{var d=document.documentElement;d.classList.add('js');var s=localStorage.getItem('${STORAGE_KEY}');if(s==='dark'){d.classList.add('dark')}}catch(e){}})();`;
