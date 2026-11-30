@@ -50,6 +50,7 @@ export default function CookiePolicyPage() {
           ),
         },
         { heading: "Signed in areas", body: <p>The tenant admin app keeps a sign in token so you stay signed in. It is essential for that feature and is removed when you sign out.</p> },
+        { heading: "Bot protection on sign up", body: <p>The registration form uses Cloudflare Turnstile to block automated sign ups. It runs only on that page, is needed for security, and processes your IP address and browser signals under Cloudflare&apos;s privacy policy. It is not used for advertising.</p> },
         { heading: "Maps", body: <p>Pages that show a map load tiles from OpenStreetMap servers. This sends your IP address to the OpenStreetMap Foundation but does not set tracking cookies from this site.</p> },
         {
           heading: "Changing your choice",

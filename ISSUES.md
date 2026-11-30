@@ -9,5 +9,7 @@
 | 2026-11-30 | Fixed | Screen readers read "View booking pagefor Frost Co" (JSX dropped the space before an sr-only span). | Card actions now use `aria-label`; caught by the directory test. |
 | 2026-11-30 | Fixed | Next 16 Cache Components refused to prerender `new Date()` in the footer. | Year comes from a `"use cache"` function with `cacheLife("days")`. |
 | 2026-11-30 | Fixed | Header CTA `hidden sm:inline-flex` stayed visible on mobile (base `inline-flex` won) and icon buttons shrank below 44px. | Use `max-sm:hidden`; `shrink-0` on icon buttons. |
-| 2026-11-30 | Open | `/register` is a placeholder. | Replaced in Phase 4. |
-| 2026-11-30 | Open | No Playwright E2E yet. | Add with Phase 4 registration flow (first critical path). |
+| 2026-11-30 | Fixed | `/register` was a placeholder. | Real form shipped in 0.3.0. |
+| 2026-11-30 | Fixed | No Playwright E2E. | Added in 0.3.0 (registration, directory, cookie banner). |
+| 2026-11-30 | Open | Registration redirects to `/sites/{slug}/admin/login` on the tenant app, which does not exist until Phase 5. | E2E stubs the tenant app; real page arrives with Phase 5 routing and admin login. |
+| 2026-11-30 | Note | Next.js renders a `role="alert"` route announcer, so tests must target the error summary by name. | Done in E2E. |

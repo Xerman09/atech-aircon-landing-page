@@ -1,6 +1,6 @@
 # ATech Aircon — Marketing Site — System Documentation
 
-**Version:** 0.2.0
+**Version:** 0.3.0
 
 ## Overview
 SaaS landing page, pricing, provider directory, legal policies and self-service business registration. Deployed to Vercel (https://aircon-atech.vercel.app, later https://aircon.atech.com).
@@ -23,7 +23,7 @@ Part of the ATech Aircon Multi-Tenant Sales & Servicing SaaS Platform (`api/`, `
 | `/` | Landing page: hero, problem, features, tagline reveal, how it works, outcomes, plans, directory teaser, FAQ (with FAQPage JSON-LD), final CTA |
 | `/pricing` | Plan comparison (prices unpublished: shows "Price to be announced") + pricing FAQ |
 | `/providers` | Provider directory: name search (300ms debounce), searchable City/Barangay comboboxes, pagination, URL-synced filters, skeleton/empty/error states |
-| `/register` | Placeholder until Phase 4 (noindex) |
+| `/register` | Business registration: slug suggested from the name with live availability (300ms debounce), field validation on blur, focused error summary, password toggle, plan picker (`?plan=` preselects), unticked RA 10173 consent, Turnstile, success state then redirect to `${NEXT_PUBLIC_TENANT_APP_URL}/sites/${slug}/admin/login` |
 | `/privacy`, `/terms`, `/refund-policy`, `/cookie-policy` | Legal pages (drafts, see ISSUES.md) |
 | `/opengraph-image`, `/icon.svg`, `/robots.txt`, `/sitemap.xml` | Metadata |
 | 404 | Branded `not-found.tsx` |
@@ -32,6 +32,8 @@ Part of the ATech Aircon Multi-Tenant Sales & Servicing SaaS Platform (`api/`, `
 - `src/lib/api.ts` — typed client for `GET /v1/public/providers` and `/v1/public/providers/locations` (envelope parsing, friendly errors for 429/network).
 - `src/lib/format.ts` — `formatDate`, `formatDateTime` (timezone aware, default Asia/Manila), `formatMoney` (default PHP).
 - `src/lib/content.ts` — all marketing copy; no invented prices, stats or testimonials.
+- `src/lib/registration.ts` — client rules mirroring the API (slug, password, phone, email), `checkSlug`, `submitRegistration`, `adminLoginUrl`.
+- `src/components/RegisterForm.tsx`, `src/components/Turnstile.tsx` (renders only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set).
 - `src/components/ui/Combobox.tsx` — searchable select used for every dropdown.
 - `src/components/CookieBanner.tsx` — equal-weight accept/reject; non-essential scripts must check consent first.
 - Theme: inline script in `layout.tsx` applies `.dark` and `.js` before paint; `ThemeToggle` persists to `localStorage`.
@@ -45,6 +47,7 @@ Part of the ATech Aircon Multi-Tenant Sales & Servicing SaaS Platform (`api/`, `
 - `npm run lint`
 - `npm run typecheck`
 - `npm test` (Vitest)
+- `npm run test:e2e` (Playwright: registration, directory, cookie banner on desktop 1440 and mobile 375; needs the API on :8000 with a migrated dev DB and `RATE_LIMIT_REGISTER_PER_HOUR` raised in `api/.env`)
 - `npm run build`
 
 The directory needs the API running (`NEXT_PUBLIC_API_URL`). For local data, load the fictional seed in `api/database/seeds/dev_directory.sql`.

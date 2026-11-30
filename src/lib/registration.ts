@@ -1,0 +1,156 @@
+import { getJson, postJson, type RequestOptions } from "./api";
+import { siteConfig } from "./site";
+
+/*
+ * Client-side rules mirror api/src/Registration/SlugPolicy.php, Input::phone and PasswordHasher::policyError.
+ * The server stays the source of truth; these give instant feedback.
+ */
+
+export const PLAN_IDS = ["free", "starter", "pro", "enterprise"] as const;
+export type PlanId = (typeof PLAN_IDS)[number];
+
+export const SLUG_MIN = 3;
+export const SLUG_MAX = 40;
+const RESERVED = new Set([
+  "admin", "administrator", "api", "app", "apps", "assets", "atech", "auth", "billing", "blog", "cdn", "dashboard",
+  "dev", "docs", "help", "login", "logout", "mail", "register", "root", "signup", "sites", "staging", "static",
+  "status", "super-admin", "superadmin", "support", "system", "test", "uploads", "www", "aircon", "official",
+]);
+
+export interface RegistrationValues {
+  business_name: string;
+  slug: string;
+  owner_name: string;
+  email: string;
+  phone: string;
+  password: string;
+  city: string;
+  barangay: string;
+  plan: PlanId;
+  accept_terms: boolean;
+}
+
+export type RegistrationField = keyof RegistrationValues;
+export type FieldErrors = Partial<Record<RegistrationField, string>>;
+
+export function suggestSlug(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/\p{Mn}+/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, SLUG_MAX)
+    .replace(/-+$/, "");
+}
+
+export function slugError(slug: string): string | null {
+  if (slug.length < SLUG_MIN || slug.length > SLUG_MAX) return `Use ${SLUG_MIN} to ${SLUG_MAX} characters.`;
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return "Use lowercase letters, numbers and single hyphens, without a hyphen at the start or end.";
+  if (RESERVED.has(slug) || slug.startsWith("xn--")) return "This address is reserved. Please choose another.";
+  return null;
+}
+
+export function passwordError(password: string): string | null {
+  if (!password) return "Enter a password.";
+  if ([...password].length < 10) return "Use at least 10 characters.";
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return "Include at least one letter and one number.";
+  return null;
+}
+
+export function phoneError(phone: string): string | null {
+  const v = phone.trim();
+  if (!v) return "Enter a phone number.";
+  const digits = v.replace(/\D/g, "");
+  if (!/^\+?[\d\s()-]+$/.test(v) || digits.length < 7 || digits.length > 15) return "Enter a valid phone number, for example 0917 123 4567.";
+  return null;
+}
+
+export function emailError(email: string): string | null {
+  const v = email.trim();
+  if (!v) return "Enter an email address.";
+  if (v.length > 191 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "Enter an email address like name@example.com.";
+  return null;
+}
+
+/** Validates one field; returns an error message or null. */
+export function validateField(field: RegistrationField, values: RegistrationValues): string | null {
+  switch (field) {
+    case "business_name": {
+      const n = values.business_name.trim().length;
+      return n === 0 ? "Enter your business name." : n < 2 || n > 150 ? "Use 2 to 150 characters." : null;
+    }
+    case "slug":
+      return values.slug ? slugError(values.slug) : "Choose your page address.";
+    case "owner_name": {
+      const n = values.owner_name.trim().length;
+      return n === 0 ? "Enter the account owner's full name." : n < 2 || n > 150 ? "Use 2 to 150 characters." : null;
+    }
+    case "email":
+      return emailError(values.email);
+    case "phone":
+      return phoneError(values.phone);
+    case "password":
+      return passwordError(values.password);
+    case "city":
+      return values.city.trim() ? (values.city.trim().length > 100 ? "Use at most 100 characters." : null) : "Enter the city where you are based.";
+    case "barangay":
+      return values.barangay.trim().length > 100 ? "Use at most 100 characters." : null;
+    case "plan":
+      return PLAN_IDS.includes(values.plan) ? null : "Choose a plan.";
+    case "accept_terms":
+      return values.accept_terms ? null : "Please accept the Terms of Service and Privacy Policy.";
+  }
+}
+
+export const FIELD_ORDER: RegistrationField[] = ["business_name", "slug", "city", "barangay", "owner_name", "email", "phone", "password", "plan", "accept_terms"];
+
+export function validateAll(values: RegistrationValues): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const f of FIELD_ORDER) {
+    const e = validateField(f, values);
+    if (e) errors[f] = e;
+  }
+  return errors;
+}
+
+export interface SlugCheck {
+  slug: string;
+  available: boolean;
+  reason: string | null;
+}
+
+export async function checkSlug(slug: string, opts: RequestOptions = {}): Promise<SlugCheck> {
+  const { data } = await getJson<SlugCheck>(`/public/slugs/${encodeURIComponent(slug)}`, {}, opts);
+  return data;
+}
+
+export interface RegistrationResult {
+  business: { id: number; slug: string; name: string; status: string; plan: PlanId };
+  owner: { id: number; email: string };
+  login_path: string;
+}
+
+export async function submitRegistration(values: RegistrationValues, botToken: string | null, opts: RequestOptions = {}): Promise<RegistrationResult> {
+  const payload = {
+    ...values,
+    business_name: values.business_name.trim(),
+    owner_name: values.owner_name.trim(),
+    email: values.email.trim(),
+    phone: values.phone.trim(),
+    city: values.city.trim(),
+    barangay: values.barangay.trim() || null,
+    bot_token: botToken,
+  };
+  const { data } = await postJson<RegistrationResult>("/public/register", payload, opts);
+  return data;
+}
+
+/** Where a new tenant signs in: `${NEXT_PUBLIC_TENANT_APP_URL}/sites/${slug}/admin/login`. */
+export function adminLoginUrl(slug: string, base: string = siteConfig.tenantAppUrl): string {
+  return `${base.replace(/\/+$/, "")}/sites/${encodeURIComponent(slug)}/admin/login`;
+}
+
+export function isPlanId(v: string | null | undefined): v is PlanId {
+  return !!v && (PLAN_IDS as readonly string[]).includes(v);
+}

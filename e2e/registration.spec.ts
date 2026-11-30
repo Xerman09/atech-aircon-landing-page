@@ -1,0 +1,75 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const TENANT_APP = process.env.E2E_TENANT_APP_URL ?? "http://localhost:3001";
+
+/** Unique per run so the test never collides with earlier registrations in the dev database. */
+const unique = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
+
+async function dismissCookies(page: Page) {
+  await expect(page.getByRole("region", { name: "Cookie preferences" })).toHaveCount(0);
+}
+
+test.describe("business registration", () => {
+  // Record a cookie choice before any page script runs so the banner never overlaps the form.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("atech-cookie-consent", "rejected"));
+  });
+
+  test("registers a business and lands on the tenant admin login", async ({ page }) => {
+    const id = unique();
+    const name = `E2E Cooling ${id}`;
+    const slug = `e2e-cooling-${id}`;
+
+    // The tenant app is built in Phase 5; stub its login page so the redirect target can be asserted.
+    await page.route(`${TENANT_APP}/**`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Tenant admin login</h1>" }));
+
+    await page.goto("/register?plan=pro");
+    await dismissCookies(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create your aircon business workspace");
+    await expect(page.getByRole("radio", { name: /pro/i })).toBeChecked();
+
+    await page.getByLabel("Business name").fill(name);
+    await expect(page.getByLabel("Page address")).toHaveValue(slug);
+    await expect(page.getByText("This address is available")).toBeVisible();
+
+    await page.getByLabel("City").fill("Marikina");
+    await page.getByLabel("Barangay").fill("Malanday");
+    await page.getByLabel("Your full name").fill("Maria Santos");
+    await page.getByLabel("Email").fill(`owner+${id}@example.test`);
+    await page.getByLabel("Mobile number").fill("0917 123 4567");
+    await page.getByLabel("Password", { exact: true }).fill("Aircon2026pass");
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Create my workspace" }).click();
+
+    await expect(page.getByRole("heading", { name: `${name} is registered` })).toBeVisible();
+    await page.waitForURL(`${TENANT_APP}/sites/${slug}/admin/login`, { timeout: 10_000 });
+    await expect(page.getByRole("heading", { name: "Tenant admin login" })).toBeVisible();
+  });
+
+  test("blocks submission with a focused error summary", async ({ page }) => {
+    await page.goto("/register");
+    await dismissCookies(page);
+    await page.getByRole("button", { name: "Create my workspace" }).click();
+    // Next.js renders its own role="alert" route announcer, so target the summary by its accessible name.
+    const summary = page.getByRole("alert", { name: "Please fix the following" });
+    await expect(summary).toBeFocused();
+    await summary.getByRole("link", { name: /Email:/ }).click();
+    await expect(page.getByLabel("Email")).toBeFocused();
+    await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("reports a page address that is already taken", async ({ page, request }) => {
+    // Create a business through the API, then try to claim the same address in the UI.
+    const id = unique();
+    const slug = `e2e-taken-${id}`;
+    const res = await request.post("http://localhost:8000/v1/public/register", {
+      data: { business_name: `Taken ${id}`, slug, owner_name: "Juan Dela Cruz", email: `taken+${id}@example.test`, phone: "0918 555 0287", password: "Aircon2026pass", city: "Pasig", accept_terms: true },
+    });
+    expect(res.status()).toBe(201);
+
+    await page.goto("/register");
+    await dismissCookies(page);
+    await page.getByLabel("Page address").fill(slug);
+    await expect(page.getByText("This address is already taken.")).toBeVisible();
+  });
+});

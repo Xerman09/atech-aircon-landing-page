@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.3.0] - 2026-11-30
+### Added
+- Phase 4: `/register` business registration form with live page address availability, inline and summary validation, plan picker, explicit consent, Cloudflare Turnstile support, success state and redirect to the tenant admin login.
+- API client: POST support and per-field server errors (`ApiError.fields`).
+- Playwright E2E suite (registration success, error summary, taken address, directory filter, cookie banner) on desktop and mobile Chromium; Vitest tests for registration rules and form (47 unit tests total).
+- Cookie and Privacy policies disclose Turnstile on the sign up page.
+
+### Changed
+- `/register` is now indexed (sitemap + robots).
+- `@playwright/test` pinned to 1.62.1 to match the locally installed Chromium build.
+
 ## [0.2.0] - 2026-11-30
 ### Added
 - Phase 3: persisted master design system `design-system/aircon/MASTER.md` (ui-ux-pro-max, Dark Blue tokens, WCAG-checked roles).
