@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.3.1] - 2026-11-30
+### Security & Fixes
+- `BUG-003`: Aligned `/privacy` Security section disclosures with active implemented controls.
+- `BUG-004`: Added `Content-Security-Policy`, `Strict-Transport-Security` (production), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy` response headers in `next.config.ts`.
+- `BUG-015`: Stored and cleared the post-registration redirect timer on `RegisterForm` unmount.
+
 ## [0.3.0] - 2026-11-30
 ### Added
 - Phase 4: `/register` business registration form with live page address availability, inline and summary validation, plan picker, explicit consent, Cloudflare Turnstile support, success state and redirect to the tenant admin login.
