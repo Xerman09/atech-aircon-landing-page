@@ -73,6 +73,15 @@ export function RegisterForm() {
   const [done, setDone] = useState<{ name: string; url: string } | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
   const [focusSummaryTick, setFocusSummaryTick] = useState(0);
 
   // ---- live slug availability (debounced 300ms; result tagged by slug so stale answers are ignored)
@@ -156,7 +165,10 @@ export function RegisterForm() {
       const result = await submitRegistration(values, botToken);
       const url = adminLoginUrl(result.business.slug);
       setDone({ name: result.business.name, url });
-      setTimeout(() => navigation.assign(url), 2500);
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = setTimeout(() => navigation.assign(url), 2500);
     } catch (err) {
       setBotReset((n) => n + 1);
       if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
