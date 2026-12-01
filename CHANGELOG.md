@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.5.1] - 2026-12-01
+### Changed
+- Upgraded the ATech Aircon brand emblem (`src/components/BrandLogo.tsx`, `src/app/icon.svg`, `src/app/opengraph-image.tsx`, and `public/images/atech-aircon-logo.jpg`) to Concept A: a bold `#0F294A` geometric `"A"` monogram with a negative-space 4-point frost spark intersected by twin aerodynamic ice-cyan cooling airflow ribbons (`#0284C7` / `#38BDF8`), framed on a clean high-contrast `#FFFFFF` rounded badge for crisp visibility in both Light and Dark modes and at `16px` favicon scale.
+
 ## [0.5.0] - 2026-12-01
 ### Added
 - Business logo upload on `/register` (`src/components/RegisterForm.tsx`, `src/lib/registration.ts`, `src/lib/api.ts`):

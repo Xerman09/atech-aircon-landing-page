@@ -10,6 +10,7 @@ describe("BrandLogo", () => {
     const svg = container.querySelector("svg");
     expect(svg).toBeInTheDocument();
     expect(svg).toHaveAttribute("aria-hidden", "true");
+    expect(svg).toHaveAttribute("viewBox", "0 0 64 64");
   });
 
   it("renders standalone icon emblem", () => {
