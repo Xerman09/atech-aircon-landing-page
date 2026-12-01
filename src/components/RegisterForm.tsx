@@ -1,9 +1,9 @@
 "use client";
 
-import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, XCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, ImagePlus, Loader2, Trash2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { plans } from "@/lib/content";
 import {
@@ -29,6 +29,7 @@ import { buttonClasses } from "./ui/ButtonLink";
 const LABELS: Record<RegistrationField, string> = {
   business_name: "Business name",
   slug: "Page address",
+  logo: "Business logo",
   city: "City",
   barangay: "Barangay",
   owner_name: "Your full name",
@@ -53,6 +54,7 @@ export function RegisterForm() {
   const [values, setValues] = useState<RegistrationValues>({
     business_name: "",
     slug: "",
+    logo: null,
     owner_name: "",
     email: "",
     phone: "",
@@ -62,6 +64,19 @@ export function RegisterForm() {
     plan: isPlanId(initialPlan) ? initialPlan : "free",
     accept_terms: false,
   });
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const logoPreviewUrl = useMemo(() => {
+    if (!values.logo || typeof URL.createObjectURL !== "function") return null;
+    return URL.createObjectURL(values.logo);
+  }, [values.logo]);
+
+  useEffect(() => {
+    return () => {
+      if (logoPreviewUrl && typeof URL.revokeObjectURL === "function") {
+        URL.revokeObjectURL(logoPreviewUrl);
+      }
+    };
+  }, [logoPreviewUrl]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [slugTouched, setSlugTouched] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -254,6 +269,69 @@ export function RegisterForm() {
               onBlur={() => blur("slug")}
               className={`${inputClass} font-mono`}
             />
+          )}
+        </Field>
+        <Field
+          id="reg-logo"
+          label={LABELS.logo}
+          optional
+          error={errors.logo}
+          hint="PNG, JPEG or WebP up to 5 MB. Shown on your booking page and provider directory."
+        >
+          {(p) => (
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted p-4 sm:flex-row sm:items-center">
+              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-surface">
+                {logoPreviewUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={logoPreviewUrl}
+                    alt={`${values.business_name.trim() || "Business"} logo preview`}
+                    className="size-full object-contain p-1"
+                  />
+                ) : (
+                  <ImagePlus aria-hidden="true" className="size-6 text-fg-muted" />
+                )}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    {...p}
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      setValues((prev) => ({ ...prev, logo: file }));
+                      const err = validateField("logo", { ...values, logo: file });
+                      setErrors((prev) => ({ ...prev, logo: err ?? undefined }));
+                    }}
+                    className="block min-h-11 w-full text-sm text-fg-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-border-strong file:bg-surface file:px-3.5 file:py-2 file:text-sm file:font-semibold file:text-fg hover:file:bg-surface-muted sm:w-auto sm:flex-1"
+                  />
+                  {values.logo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setValues((prev) => ({ ...prev, logo: null }));
+                        setErrors((prev) => ({ ...prev, logo: undefined }));
+                        if (logoInputRef.current) {
+                          logoInputRef.current.value = "";
+                        }
+                      }}
+                      aria-label="Remove business logo"
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-2 body-6 font-medium text-fg hover:bg-surface-muted"
+                    >
+                      <Trash2 aria-hidden="true" className="size-4 text-destructive" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+                {values.logo && (
+                  <p className="truncate caption-5 text-fg-muted">
+                    {values.logo.name} ({Math.max(1, Math.round(values.logo.size / 1024))} KB)
+                  </p>
+                )}
+              </div>
+            </div>
           )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">

@@ -131,4 +131,29 @@ describe("RegisterForm", () => {
     expect(await screen.findByText(/could not reach the server/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /create my workspace/i })).toBeEnabled();
   });
+
+  it("uploads an optional business logo as multipart FormData and supports removing it", async () => {
+    const fetcher = mockFetch((url) =>
+      url.endsWith("/public/register")
+        ? ok({ business: { id: 1, slug: "cool-breeze-aircon", name: "Cool Breeze Aircon", status: "pending", plan: "free", logo_path: "/v1/public/uploads/1/logo-1.png" }, owner: { id: 1, email: "maria@coolbreeze.test" }, login_path: "/sites/cool-breeze-aircon/admin/login" }, 201)
+        : slugOk(url),
+    );
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    const fileInput = screen.getByLabelText(/Business logo/i);
+    const logoFile = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "cool-logo.png", { type: "image/png" });
+    await user.upload(fileInput, logoFile);
+    expect(screen.getByText(/cool-logo\.png/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Remove business logo" }));
+    expect(screen.queryByText(/cool-logo\.png/i)).not.toBeInTheDocument();
+
+    await user.upload(fileInput, logoFile);
+    await fillValid(user);
+    await screen.findByText("This address is available");
+    await user.click(screen.getByRole("button", { name: /create my workspace/i }));
+    expect(await screen.findByRole("heading", { name: "Cool Breeze Aircon is registered" })).toBeInTheDocument();
+    const post = fetcher.mock.calls.find(([u]) => String(u).endsWith("/public/register"));
+    expect(post?.[1]?.body).toBeInstanceOf(FormData);
+  });
 });

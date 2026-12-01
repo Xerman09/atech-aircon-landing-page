@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.5.0] - 2026-12-01
+### Added
+- Business logo upload on `/register` (`src/components/RegisterForm.tsx`, `src/lib/registration.ts`, `src/lib/api.ts`):
+  - Added an accessible optional **Business logo** file input (`JPEG`, `PNG`, `WebP` up to 5 MB) with live image preview (`URL.createObjectURL` with revocation cleanup), file size display, and **Remove** button.
+  - Added `postFormData` in `src/lib/api.ts` and conditional `FormData` submission in `submitRegistration()` when a logo file is attached.
+  - Added Vitest coverage (`registration.test.ts`, `RegisterForm.test.tsx` — 52 tests total) and Playwright E2E coverage (`e2e/registration.spec.ts`) uploading a PNG logo on registration.
+
 ## [0.4.3] - 2026-12-01
 ### Added
 - Custom geometric ATech Aircon brand logo mark (`src/components/BrandLogo.tsx`, `src/app/icon.svg`, `src/app/opengraph-image.tsx`, and high-res brand emblem asset `public/images/atech-aircon-logo.jpg`) combining an architectural "A" frame with two-tone ice-cyan cooling louvers and a 6-point frost crystal.

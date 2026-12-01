@@ -51,6 +51,8 @@ describe("field rules", () => {
     expect(validateAll(valid)).toEqual({});
     const errors = validateAll({ ...valid, business_name: "", slug: "", owner_name: "", email: "", phone: "", password: "", city: "", accept_terms: false });
     expect(Object.keys(errors).sort()).toEqual(["accept_terms", "business_name", "city", "email", "owner_name", "password", "phone", "slug"]);
+    const badLogo = new File(["pdf"], "logo.pdf", { type: "application/pdf" });
+    expect(validateAll({ ...valid, logo: badLogo }).logo).toMatch(/JPEG, PNG or WebP/i);
   });
 });
 
@@ -76,6 +78,16 @@ describe("API calls", () => {
       json(409, { success: false, data: null, meta: null, error: { code: "slug_taken", message: "That page address is already taken.", details: { fields: { slug: "This address is already taken." } } } }),
     );
     await expect(submitRegistration(valid, null, { fetcher })).rejects.toMatchObject({ status: 409, fields: { slug: "This address is already taken." } });
+  });
+
+  it("uploads multipart FormData when a business logo file is attached", async () => {
+    const fetcher = vi.fn().mockResolvedValue(json(201, { success: true, data: { business: { slug: "cool-breeze", logo_path: "/v1/public/uploads/1/logo-abc.png" } }, meta: null, error: null }));
+    const logo = new File(["png"], "shop-logo.png", { type: "image/png" });
+    await submitRegistration({ ...valid, logo }, "tok", { fetcher, baseUrl: "https://api.test/v1" });
+    const [, init] = fetcher.mock.calls[0];
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get("logo")).toBe(logo);
+    expect((init.body as FormData).get("accept_terms")).toBe("true");
   });
 });
 
