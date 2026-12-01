@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { Mail, Snowflake } from "lucide-react";
+import { Mail } from "lucide-react";
 import { legalLinks, navLinks, siteConfig } from "@/lib/site";
+import { BrandLogo } from "./BrandLogo";
 
 /** Current year in Manila, cached for a day so the footer stays prerenderable. */
 async function copyrightYear(): Promise<string> {
@@ -16,11 +17,8 @@ export async function SiteFooter() {
     <footer className="border-t border-border bg-surface">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
         <div className="flex flex-col gap-3">
-          <Link href="/" className="flex min-h-11 items-center gap-2 self-start title-3 text-fg">
-            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary text-on-primary">
-              <Snowflake aria-hidden="true" className="size-5" />
-            </span>
-            ATech Aircon
+          <Link href="/" className="flex min-h-11 items-center self-start title-3 text-fg">
+            <BrandLogo />
           </Link>
           <p className="max-w-xs body-6 text-fg-muted">Sales and servicing software for aircon businesses in the Philippines.</p>
           {siteConfig.contactEmail ? (

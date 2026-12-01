@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.4.3] - 2026-12-01
+### Added
+- Custom geometric ATech Aircon brand logo mark (`src/components/BrandLogo.tsx`, `src/app/icon.svg`, `src/app/opengraph-image.tsx`, and high-res brand emblem asset `public/images/atech-aircon-logo.jpg`) combining an architectural "A" frame with two-tone ice-cyan cooling louvers and a 6-point frost crystal.
+- Replaced generic icon placeholders with `<BrandLogo />` / `<BrandMarkIcon />` in `SiteHeader.tsx`, `SiteFooter.tsx`, `HeroPreview.tsx`, and `not-found.tsx`, plus unit tests in `src/components/BrandLogo.test.tsx`.
+
 ## [0.4.2] - 2026-12-01
 ### Changed
 - Refined landing page visual craft, density, and immediate above-the-fold usability:

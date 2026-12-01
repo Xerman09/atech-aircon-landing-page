@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Snowflake } from "lucide-react";
 import { navLinks } from "@/lib/site";
+import { BrandLogo } from "./BrandLogo";
 import { buttonClasses } from "./ui/ButtonLink";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -59,11 +59,8 @@ export function SiteHeader() {
         aria-label="Main"
         className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
       >
-        <Link href="/" className="flex min-h-11 items-center gap-2.5 rounded-lg title-3 font-bold text-fg" aria-label="ATech Aircon home">
-          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary text-on-primary">
-            <Snowflake aria-hidden="true" className="size-4 text-accent" />
-          </span>
-          <span className="whitespace-nowrap">ATech Aircon</span>
+        <Link href="/" className="flex min-h-11 items-center rounded-lg title-3 text-fg" aria-label="ATech Aircon home">
+          <BrandLogo />
         </Link>
 
         <ul className="hidden items-center gap-1 md:flex">

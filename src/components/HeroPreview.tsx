@@ -10,10 +10,10 @@ import {
   MapPin,
   Navigation,
   ReceiptText,
-  Snowflake,
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
+import { BrandMarkIcon } from "./BrandLogo";
 
 type PreviewTabId = "dashboard" | "units" | "map" | "finance";
 
@@ -66,9 +66,7 @@ export function HeroPreview() {
         {/* Browser & Tenant URL Chrome */}
         <div className="flex min-w-0 items-center justify-between gap-2 rounded-t-2xl border-b border-border bg-surface px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary">
-              <Snowflake aria-hidden="true" className="size-3.5 text-accent" />
-            </span>
+            <BrandMarkIcon className="size-6 shrink-0" />
             <span className="truncate caption-5 font-medium text-fg-muted">
               yourshop.aircon.atech.com/admin
             </span>
