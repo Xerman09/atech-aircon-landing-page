@@ -1,20 +1,52 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "ATech Aircon: run your aircon business from booking to payment";
+export const alt = "ATech Aircon: Aircon Servicing Directory & Shop Operations Platform";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function Image() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 80, background: "#0F294A", color: "#FFFFFF" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 36, fontWeight: 600 }}>
-          <div style={{ width: 56, height: 56, borderRadius: 14, background: "#38BDF8", display: "flex" }} />
-          ATech Aircon
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: 80,
+          background: "#0F294A",
+          color: "#FFFFFF",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 38, fontWeight: 700 }}>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="68" height="68" fill="none">
+            <rect width="64" height="64" rx="16" fill="#FFFFFF" />
+            <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#DCE6F2" strokeWidth="1.5" />
+            <path
+              d="M 27 10 L 37 10 L 42.56 23.27 C 40.17 24.46, 37.73 25.49, 35.32 26.43 L 34.86 25.2 C 35.21 23.7, 36.1 23.05, 37.2 22.8 C 34 22.65, 32.25 20, 32 17 C 31.75 20, 30 22.65, 26.8 22.8 C 27.9 23.05, 28.79 23.7, 29.14 25.2 L 27.63 29.24 C 23.82 30.6, 20.24 31.89, 17.19 33.43 Z"
+              fill="#0F294A"
+            />
+            <path
+              d="M 10.66 49.03 C 13.86 47.8, 17.55 46.86, 21.46 45.84 L 18.8 53 L 9 53 Z"
+              fill="#0F294A"
+            />
+            <path
+              d="M 40.06 39.18 C 42.53 37.82, 44.91 36.19, 47.14 34.21 L 55 53 L 45.2 53 Z"
+              fill="#0F294A"
+            />
+            <path d="M 10 42.6 C 15.2 30.8, 39.6 31.8, 55.2 16.8 C 41.2 36.6, 18.4 35.6, 10 42.6 Z" fill="#0284C7" />
+            <path d="M 9.4 48.2 C 17.8 38, 41.6 39, 53.8 22.8 C 43.2 43.2, 20.6 42.2, 9.4 48.2 Z" fill="#38BDF8" />
+          </svg>
+          <span>ATech Aircon</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ fontSize: 72, fontWeight: 700, lineHeight: 1.05, maxWidth: 900 }}>Run your aircon business from booking to payment</div>
-          <div style={{ fontSize: 30, color: "#CBD5E1" }}>Bookings, service history, invoicing and collections for Philippine aircon shops</div>
+          <div style={{ fontSize: 68, fontWeight: 700, lineHeight: 1.08, maxWidth: 940 }}>
+            Book trusted aircon care. Or run your entire shop here.
+          </div>
+          <div style={{ fontSize: 30, color: "#CBD5E1" }}>
+            Directory, booking storefront, unit PMS history, map dispatch, peso invoicing and AR reports
+          </div>
         </div>
       </div>
     ),

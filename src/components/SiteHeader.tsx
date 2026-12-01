@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Snowflake } from "lucide-react";
 import { navLinks } from "@/lib/site";
+import { BrandLogo } from "./BrandLogo";
 import { buttonClasses } from "./ui/ButtonLink";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -44,16 +44,23 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className="fixed inset-x-0 top-3 z-20 px-4">
+    <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur-md">
+      <div className="hidden border-b border-border/20 bg-primary text-on-primary sm:block">
+        <div className="mx-auto flex h-9 w-full max-w-6xl items-center justify-between px-4 caption-5 sm:px-6">
+          <p className="opacity-90">
+            ATech Aircon Philippines • Servicing Directory &amp; Shop Workspace
+          </p>
+          <p className="opacity-85">
+            RA 10173 Privacy Ready • Asia/Manila • PHP Peso Billing
+          </p>
+        </div>
+      </div>
       <nav
         aria-label="Main"
-        className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 rounded-2xl border border-border bg-[var(--nav-surface)] py-1 pr-1 pl-3 shadow-[0_4px_12px_rgb(15_41_74/0.08)] backdrop-blur-md"
+        className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
       >
-        <Link href="/" className="flex min-h-11 items-center gap-2 rounded-lg px-1 title-3 text-fg" aria-label="ATech Aircon home">
-          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary text-on-primary">
-            <Snowflake aria-hidden="true" className="size-5" />
-          </span>
-          <span className="whitespace-nowrap">ATech Aircon</span>
+        <Link href="/" className="flex min-h-11 items-center rounded-lg title-3 text-fg" aria-label="ATech Aircon home">
+          <BrandLogo />
         </Link>
 
         <ul className="hidden items-center gap-1 md:flex">
@@ -64,7 +71,7 @@ export function SiteHeader() {
                 <Link
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center rounded-lg px-3 title-4 transition-colors duration-300 ease-base hover:bg-surface-muted ${active ? "text-accent-strong" : "text-fg"}`}
+                  className={`inline-flex min-h-11 items-center rounded-lg px-3.5 title-4 transition-colors duration-200 ease-base hover:bg-surface-muted ${active ? "text-accent-strong" : "text-fg-muted hover:text-fg"}`}
                 >
                   {link.label}
                 </Link>
@@ -73,7 +80,7 @@ export function SiteHeader() {
           })}
         </ul>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle className="shrink-0" />
           <Link href="/register" className={buttonClasses("primary", "sm", "max-sm:hidden")}>
             Register your business

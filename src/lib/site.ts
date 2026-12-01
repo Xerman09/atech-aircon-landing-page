@@ -12,7 +12,8 @@ export const siteConfig = {
 } as const;
 
 export const navLinks = [
-  { href: "/#features", label: "Features" },
+  { href: "/#services", label: "Services" },
+  { href: "/#features", label: "For shops" },
   { href: "/pricing", label: "Pricing" },
   { href: "/providers", label: "Find a provider" },
 ] as const;

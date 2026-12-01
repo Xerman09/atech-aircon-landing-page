@@ -69,8 +69,12 @@ async function request<T>(path: string, params: Record<string, string>, opts: Re
   const url = `${base}${path}${qs ? `?${qs}` : ""}`;
   const init: RequestInit = { method: opts.method ?? "GET", headers: { Accept: "application/json" }, signal: opts.signal };
   if (opts.body !== undefined) {
-    init.headers = { Accept: "application/json", "Content-Type": "application/json" };
-    init.body = JSON.stringify(opts.body);
+    if (typeof FormData !== "undefined" && opts.body instanceof FormData) {
+      init.body = opts.body;
+    } else {
+      init.headers = { Accept: "application/json", "Content-Type": "application/json" };
+      init.body = JSON.stringify(opts.body);
+    }
   }
   let res: Response;
   try {
@@ -127,8 +131,13 @@ export async function fetchLocations(opts: RequestOptions = {}): Promise<Locatio
   return data;
 }
 
-/** POST helper for other modules (registration). */
+/** POST JSON helper for other modules (registration). */
 export function postJson<T>(path: string, body: unknown, opts: RequestOptions = {}) {
+  return request<T>(path, {}, { ...opts, method: "POST", body });
+}
+
+/** POST multipart FormData helper for file-upload registrations. */
+export function postFormData<T>(path: string, body: FormData, opts: RequestOptions = {}) {
   return request<T>(path, {}, { ...opts, method: "POST", body });
 }
 

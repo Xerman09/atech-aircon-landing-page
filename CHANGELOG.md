@@ -2,6 +2,53 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.5.1] - 2026-12-01
+### Changed
+- Upgraded the ATech Aircon brand emblem (`src/components/BrandLogo.tsx`, `src/app/icon.svg`, `src/app/opengraph-image.tsx`, and `public/images/atech-aircon-logo.jpg`) to Concept A: a bold `#0F294A` geometric `"A"` monogram with a negative-space 4-point frost spark intersected by twin aerodynamic ice-cyan cooling airflow ribbons (`#0284C7` / `#38BDF8`), framed on a clean high-contrast `#FFFFFF` rounded badge for crisp visibility in both Light and Dark modes and at `16px` favicon scale.
+
+## [0.5.0] - 2026-12-01
+### Added
+- Business logo upload on `/register` (`src/components/RegisterForm.tsx`, `src/lib/registration.ts`, `src/lib/api.ts`):
+  - Added an accessible optional **Business logo** file input (`JPEG`, `PNG`, `WebP` up to 5 MB) with live image preview (`URL.createObjectURL` with revocation cleanup), file size display, and **Remove** button.
+  - Added `postFormData` in `src/lib/api.ts` and conditional `FormData` submission in `submitRegistration()` when a logo file is attached.
+  - Added Vitest coverage (`registration.test.ts`, `RegisterForm.test.tsx` — 52 tests total) and Playwright E2E coverage (`e2e/registration.spec.ts`) uploading a PNG logo on registration.
+
+## [0.4.3] - 2026-12-01
+### Added
+- Custom geometric ATech Aircon brand logo mark (`src/components/BrandLogo.tsx`, `src/app/icon.svg`, `src/app/opengraph-image.tsx`, and high-res brand emblem asset `public/images/atech-aircon-logo.jpg`) combining an architectural "A" frame with two-tone ice-cyan cooling louvers and a 6-point frost crystal.
+- Replaced generic icon placeholders with `<BrandLogo />` / `<BrandMarkIcon />` in `SiteHeader.tsx`, `SiteFooter.tsx`, `HeroPreview.tsx`, and `not-found.tsx`, plus unit tests in `src/components/BrandLogo.test.tsx`.
+
+## [0.4.2] - 2026-12-01
+### Changed
+- Refined landing page visual craft, density, and immediate above-the-fold usability:
+  - Added a top Philippines trust/localization strip in `SiteHeader.tsx`.
+  - Added one-click Popular City quick links (`Makati`, `Pasig`, `Quezon City`, `Cebu City`, `Davao City`) in the hero section linking directly to `/providers?city=...`.
+  - Added a crisp 3-item operations strip (`30d PMS tracking`, `OpenStreetMap pins`, `Cash, GCash & AR`) under the hero photograph without truncation.
+  - Updated `[data-reveal]` transitions in `globals.css` and consolidated repetitive landing sections into 7 purposeful visual blocks so no sections ever render invisible (`opacity: 0`) before scroll.
+
+## [0.4.1] - 2026-12-01
+### Changed
+- Redesigned the landing page (`src/app/page.tsx`) away from generic dark SaaS template patterns into an authentic, photography-led Philippine aircon servicing landing page:
+  - Switched initial unstored theme default in `ThemeToggle.tsx` (`themeScript`) to bright daylight Light Mode (Dark Mode remains available via the header switch).
+  - Replaced the floating pill header (`SiteHeader.tsx`) with a grounded full-width sticky header (`Services`, `For shops`, `Pricing`, `Find a provider`) and docked the `CookieBanner.tsx` into a slim bottom bar that never overlaps hero CTAs.
+  - Replaced the hero dashboard card and grid/gradient text effects with solid crisp typography paired with authentic HVAC technician photography (`public/images/hero-ac-service.jpg`), a supported unit types strip, and a 3-card photo showcase for Cleaning, Repair & Freon Diagnostics, and Unit Installation (`public/images/service-*.jpg`).
+  - Added a Homeowners vs. Aircon Businesses split section and moved the interactive 4-tab `HeroPreview` into the shop operations walkthrough section (`#features`) with `min-w-0` grid bounds so `375px` mobile viewports render with zero horizontal overflow.
+
+## [0.4.0] - 2026-11-30
+### Changed
+- Upgraded the landing page (`/`) in `src/app/page.tsx` and `src/lib/content.ts` to showcase the full end-to-end platform:
+  - Added dual hero CTAs (`Register your business` + `Find a provider`), dedicated subdomain workspace indicator (`yourshop.aircon.atech.com`), and subtle semantic dark-blue grid hero backdrop.
+  - Upgraded `HeroPreview` into an interactive 4-tab workspace walkthrough (`Dashboard`, `Units & PMS`, `CRM & Map`, `AR & P&L`) with accessible `tablist`/`tab`/`tabpanel` controls.
+  - Added a 6-stage connected lifecycle strip (`workflowStages`), 9 modular platform capability cards across front desk, field ops, billing, collections, expenses, and reports, role-based highlights (`For shop owners`, `For field technicians`, `For local customers`), and a security & RA 10173 guarantees section (`platformGuarantees`).
+  - Fixed hero `<h1>` block-span word spacing for screen readers.
+- Added Vitest tests in `src/components/HeroPreview.test.tsx` (48 unit tests total) and Playwright E2E coverage in `e2e/landing.spec.ts` (12 E2E tests total across `1440px` desktop and `375px` mobile).
+
+## [0.3.1] - 2026-11-30
+### Security & Fixes
+- `BUG-003`: Aligned `/privacy` Security section disclosures with active implemented controls.
+- `BUG-004`: Added `Content-Security-Policy`, `Strict-Transport-Security` (production), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy` response headers in `next.config.ts`.
+- `BUG-015`: Stored and cleared the post-registration redirect timer on `RegisterForm` unmount.
+
 ## [0.3.0] - 2026-11-30
 ### Added
 - Phase 4: `/register` business registration form with live page address availability, inline and summary validation, plan picker, explicit consent, Cloudflare Turnstile support, success state and redirect to the tenant admin login.

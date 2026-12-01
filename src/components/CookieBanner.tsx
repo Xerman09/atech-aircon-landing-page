@@ -75,17 +75,19 @@ export function CookieBanner() {
       ref={(el) => {
         if (el && el.offsetHeight + 16 !== height) setHeight(el.offsetHeight + 16);
       }}
-      className="fixed inset-x-0 bottom-0 z-50 p-4"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-surface/95 px-4 py-3 shadow-[0_-4px_16px_rgb(15_41_74/0.08)] backdrop-blur-md"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 rounded-2xl border border-border bg-surface p-4 shadow-[0_12px_32px_rgb(15_41_74/0.12)] sm:flex-row sm:items-center sm:p-6">
-        <Cookie aria-hidden="true" className="hidden size-6 shrink-0 text-accent sm:block" />
-        <p className="body-6 text-fg">
-          We only use storage that the site needs to work, such as your theme and this choice. We do not use advertising or tracking cookies. Read the{" "}
-          <Link href="/cookie-policy" className="text-accent-strong underline underline-offset-4">
-            Cookie Policy
-          </Link>
-          .
-        </p>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Cookie aria-hidden="true" className="hidden size-5 shrink-0 text-accent sm:block" />
+          <p className="caption-5 text-fg-muted sm:body-6">
+            We only use essential browser storage for your theme and this preference — no ad or tracking cookies. Read the{" "}
+            <Link href="/cookie-policy" className="text-accent-strong underline underline-offset-4">
+              Cookie Policy
+            </Link>
+            .
+          </p>
+        </div>
         <div className="flex shrink-0 gap-2">
           <button type="button" className={buttonClasses("secondary", "sm", "flex-1 sm:flex-none")} onClick={() => saveConsent("rejected")}>
             Reject non essential

@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         },
         {
           heading: "Security",
-          body: <p>We apply organizational, physical and technical measures including encryption in transit, encryption of sensitive fields at rest, hashed passwords and access tokens, strict separation of each business&apos;s data, role based access, rate limiting and tamper evident audit logs.</p>,
+          body: <p>We apply organizational, physical and technical measures including encryption in transit (TLS/HTTPS), Argon2id password hashing and SHA-256 hashed access tokens, strict tenant-level separation of each business&apos;s data, role-based access control, rate limiting, and tamper-evident hash-chained audit logs.</p>,
         },
         {
           heading: "Your rights",

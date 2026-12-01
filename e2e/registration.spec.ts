@@ -32,6 +32,14 @@ test.describe("business registration", () => {
     await expect(page.getByLabel("Page address")).toHaveValue(slug);
     await expect(page.getByText("This address is available")).toBeVisible();
 
+    const tinyPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+    await page.getByLabel(/Business logo/i).setInputFiles({
+      name: "shop-logo.png",
+      mimeType: "image/png",
+      buffer: tinyPng,
+    });
+    await expect(page.getByText(/shop-logo\.png/i)).toBeVisible();
+
     await page.getByLabel("City").fill("Marikina");
     await page.getByLabel("Barangay").fill("Malanday");
     await page.getByLabel("Your full name").fill("Maria Santos");

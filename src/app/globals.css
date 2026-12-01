@@ -250,15 +250,15 @@
   }
 }
 
-/* Scroll reveal: content is visible without JS; the hidden start state applies only once JS runs. */
+/* Scroll reveal: subtle entrance without hiding tall sections at opacity 0. */
 .js [data-reveal]:not([data-revealed]) {
-  opacity: 0;
-  transform: translateY(32px);
+  opacity: 0.98;
+  transform: translateY(6px);
 }
 [data-reveal] {
   transition:
-    opacity 700ms var(--ease-base),
-    transform 700ms var(--ease-base);
+    opacity 400ms var(--ease-base),
+    transform 400ms var(--ease-base);
 }
 
 /* Tagline reveal: each word goes from a muted tone to full colour. */

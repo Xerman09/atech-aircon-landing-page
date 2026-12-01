@@ -1,4 +1,4 @@
-import { getJson, postJson, type RequestOptions } from "./api";
+import { getJson, postFormData, postJson, type RequestOptions } from "./api";
 import { siteConfig } from "./site";
 
 /*
@@ -11,6 +11,8 @@ export type PlanId = (typeof PLAN_IDS)[number];
 
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 40;
+export const MAX_LOGO_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_LOGO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const RESERVED = new Set([
   "admin", "administrator", "api", "app", "apps", "assets", "atech", "auth", "billing", "blog", "cdn", "dashboard",
   "dev", "docs", "help", "login", "logout", "mail", "register", "root", "signup", "sites", "staging", "static",
@@ -20,6 +22,7 @@ const RESERVED = new Set([
 export interface RegistrationValues {
   business_name: string;
   slug: string;
+  logo?: File | null;
   owner_name: string;
   email: string;
   phone: string;
@@ -82,6 +85,17 @@ export function validateField(field: RegistrationField, values: RegistrationValu
     }
     case "slug":
       return values.slug ? slugError(values.slug) : "Choose your page address.";
+    case "logo": {
+      const file = values.logo;
+      if (!file) return null;
+      if (!(ALLOWED_LOGO_TYPES as readonly string[]).includes(file.type)) {
+        return "Choose a JPEG, PNG or WebP image for your business logo.";
+      }
+      if (file.size <= 0 || file.size > MAX_LOGO_BYTES) {
+        return "Business logo must be 5 MB or smaller.";
+      }
+      return null;
+    }
     case "owner_name": {
       const n = values.owner_name.trim().length;
       return n === 0 ? "Enter the account owner's full name." : n < 2 || n > 150 ? "Use 2 to 150 characters." : null;
@@ -103,7 +117,7 @@ export function validateField(field: RegistrationField, values: RegistrationValu
   }
 }
 
-export const FIELD_ORDER: RegistrationField[] = ["business_name", "slug", "city", "barangay", "owner_name", "email", "phone", "password", "plan", "accept_terms"];
+export const FIELD_ORDER: RegistrationField[] = ["business_name", "slug", "logo", "city", "barangay", "owner_name", "email", "phone", "password", "plan", "accept_terms"];
 
 export function validateAll(values: RegistrationValues): FieldErrors {
   const errors: FieldErrors = {};
@@ -126,20 +140,48 @@ export async function checkSlug(slug: string, opts: RequestOptions = {}): Promis
 }
 
 export interface RegistrationResult {
-  business: { id: number; slug: string; name: string; status: string; plan: PlanId };
+  business: { id: number; slug: string; name: string; status: string; plan: PlanId; logo_path?: string | null };
   owner: { id: number; email: string };
   login_path: string;
 }
 
 export async function submitRegistration(values: RegistrationValues, botToken: string | null, opts: RequestOptions = {}): Promise<RegistrationResult> {
+  const businessName = values.business_name.trim();
+  const ownerName = values.owner_name.trim();
+  const email = values.email.trim();
+  const phone = values.phone.trim();
+  const city = values.city.trim();
+  const barangay = values.barangay.trim();
+
+  if (values.logo) {
+    const formData = new FormData();
+    formData.set("business_name", businessName);
+    formData.set("slug", values.slug);
+    formData.set("owner_name", ownerName);
+    formData.set("email", email);
+    formData.set("phone", phone);
+    formData.set("password", values.password);
+    formData.set("city", city);
+    if (barangay) formData.set("barangay", barangay);
+    formData.set("plan", values.plan);
+    formData.set("accept_terms", values.accept_terms ? "true" : "false");
+    if (botToken) formData.set("bot_token", botToken);
+    formData.set("logo", values.logo);
+    const { data } = await postFormData<RegistrationResult>("/public/register", formData, opts);
+    return data;
+  }
+
   const payload = {
-    ...values,
-    business_name: values.business_name.trim(),
-    owner_name: values.owner_name.trim(),
-    email: values.email.trim(),
-    phone: values.phone.trim(),
-    city: values.city.trim(),
-    barangay: values.barangay.trim() || null,
+    business_name: businessName,
+    slug: values.slug,
+    owner_name: ownerName,
+    email,
+    phone,
+    password: values.password,
+    city,
+    barangay: barangay || null,
+    plan: values.plan,
+    accept_terms: values.accept_terms,
     bot_token: botToken,
   };
   const { data } = await postJson<RegistrationResult>("/public/register", payload, opts);
