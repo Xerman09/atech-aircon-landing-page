@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.4.2] - 2026-12-01
+### Changed
+- Refined landing page visual craft, density, and immediate above-the-fold usability:
+  - Added a top Philippines trust/localization strip in `SiteHeader.tsx`.
+  - Added one-click Popular City quick links (`Makati`, `Pasig`, `Quezon City`, `Cebu City`, `Davao City`) in the hero section linking directly to `/providers?city=...`.
+  - Added a crisp 3-item operations strip (`30d PMS tracking`, `OpenStreetMap pins`, `Cash, GCash & AR`) under the hero photograph without truncation.
+  - Updated `[data-reveal]` transitions in `globals.css` and consolidated repetitive landing sections into 7 purposeful visual blocks so no sections ever render invisible (`opacity: 0`) before scroll.
+
 ## [0.4.1] - 2026-12-01
 ### Changed
 - Redesigned the landing page (`src/app/page.tsx`) away from generic dark SaaS template patterns into an authentic, photography-led Philippine aircon servicing landing page:

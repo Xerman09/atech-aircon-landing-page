@@ -145,6 +145,14 @@ export const supportedUnitTypes: string[] = [
   "Light commercial",
 ];
 
+export const popularServiceCities: string[] = [
+  "Makati",
+  "Pasig",
+  "Quezon City",
+  "Cebu City",
+  "Davao City",
+];
+
 export const workflowStages: WorkflowStage[] = [
   {
     step: "01",

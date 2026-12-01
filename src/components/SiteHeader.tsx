@@ -45,6 +45,16 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur-md">
+      <div className="hidden border-b border-border/20 bg-primary text-on-primary sm:block">
+        <div className="mx-auto flex h-9 w-full max-w-6xl items-center justify-between px-4 caption-5 sm:px-6">
+          <p className="opacity-90">
+            ATech Aircon Philippines • Servicing Directory &amp; Shop Workspace
+          </p>
+          <p className="opacity-85">
+            RA 10173 Privacy Ready • Asia/Manila • PHP Peso Billing
+          </p>
+        </div>
+      </div>
       <nav
         aria-label="Main"
         className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
