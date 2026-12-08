@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.6.0] - 2026-12-08
+### Added
+- Shop subdomain links. New optional setting `NEXT_PUBLIC_TENANT_SITE_URL`, a pattern with `{slug}` such as `https://{slug}.aircon.atech.com`. When it is set:
+  - the provider directory links to each shop's own subdomain;
+  - after sign-up, new owners go to `{shop}.yourdomain.com/admin/login`;
+  - the sign-up form hint reads "Customers will visit cool-air.aircon.atech.com".
+- When the setting is empty, all links keep the `/sites/{slug}` form on `NEXT_PUBLIC_TENANT_APP_URL`, as before.
+- New helpers `shopSiteUrl` and `shopSiteLabel` in `src/lib/site.ts`; `storefrontUrl` and `adminLoginUrl` now use them. Tests cover both forms (55 passing).
+### Fixed
+- `package-lock.json` version was still 0.2.0; now matches `package.json`.
+
 ## [0.5.1] - 2026-12-01
 ### Changed
 - Upgraded the ATech Aircon brand emblem (`src/components/BrandLogo.tsx`, `src/app/icon.svg`, `src/app/opengraph-image.tsx`, and `public/images/atech-aircon-logo.jpg`) to Concept A: a bold `#0F294A` geometric `"A"` monogram with a negative-space 4-point frost spark intersected by twin aerodynamic ice-cyan cooling airflow ribbons (`#0284C7` / `#38BDF8`), framed on a clean high-contrast `#FFFFFF` rounded badge for crisp visibility in both Light and Dark modes and at `16px` favicon scale.

@@ -1,5 +1,5 @@
 import { getJson, postFormData, postJson, type RequestOptions } from "./api";
-import { siteConfig } from "./site";
+import { shopSiteUrl } from "./site";
 
 /*
  * Client-side rules mirror api/src/Registration/SlugPolicy.php, Input::phone and PasswordHasher::policyError.
@@ -188,9 +188,9 @@ export async function submitRegistration(values: RegistrationValues, botToken: s
   return data;
 }
 
-/** Where a new tenant signs in: `${NEXT_PUBLIC_TENANT_APP_URL}/sites/${slug}/admin/login`. */
-export function adminLoginUrl(slug: string, base: string = siteConfig.tenantAppUrl): string {
-  return `${base.replace(/\/+$/, "")}/sites/${encodeURIComponent(slug)}/admin/login`;
+/** Where a new tenant signs in: `{shop site}/admin/login` (subdomain when NEXT_PUBLIC_TENANT_SITE_URL is set, else `/sites/{slug}`). */
+export function adminLoginUrl(slug: string, base?: string, pattern?: string): string {
+  return `${shopSiteUrl(slug, base, pattern)}/admin/login`;
 }
 
 export function isPlanId(v: string | null | undefined): v is PlanId {

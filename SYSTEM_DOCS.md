@@ -1,6 +1,6 @@
 # ATech Aircon — Marketing Site — System Documentation
 
-**Version:** 0.5.1
+**Version:** 0.6.0
 
 ## Overview
 SaaS landing page, pricing, provider directory, legal policies and self-service business registration. Deployed to Vercel (https://aircon-atech.vercel.app, later https://aircon.atech.com).
@@ -23,7 +23,7 @@ Part of the ATech Aircon Multi-Tenant Sales & Servicing SaaS Platform (`api/`, `
 | `/` | Landing page: top utility bar + sticky nav (`SiteHeader`), daylight-first photo-led hero (`public/images/hero-ac-service.jpg`) with quick city links (`Makati`, `Pasig`, `Quezon City`, `Cebu City`, `Davao City`), supported AC unit types strip, 3-card service showcase (`cleaning`, `repair`, `install`), Homeowners vs. Aircon Shops comparison, 3-step onboarding + interactive 4-tab `HeroPreview`, 9 modules matrix, RA 10173 security strip, plans, FAQ (with FAQPage JSON-LD), final CTA |
 | `/pricing` | Plan comparison (prices unpublished: shows "Price to be announced") + pricing FAQ |
 | `/providers` | Provider directory: name search (300ms debounce), searchable City/Barangay comboboxes, pagination, URL-synced filters, skeleton/empty/error states |
-| `/register` | Business registration: slug suggested from the name with live availability (300ms debounce), optional **Business logo** image upload (`JPEG`/`PNG`/`WebP <= 5MB`) with live thumbnail preview and clear control, field validation on blur, focused error summary, password toggle, plan picker (`?plan=` preselects), unticked RA 10173 consent, Turnstile, success state then redirect to `${NEXT_PUBLIC_TENANT_APP_URL}/sites/${slug}/admin/login` |
+| `/register` | Business registration: slug suggested from the name with live availability (300ms debounce), optional **Business logo** image upload (`JPEG`/`PNG`/`WebP <= 5MB`) with live thumbnail preview and clear control, field validation on blur, focused error summary, password toggle, plan picker (`?plan=` preselects), unticked RA 10173 consent, Turnstile, success state then redirect to the shop's admin sign in (`{shop site}/admin/login`, see Shop addresses below) |
 | `/privacy`, `/terms`, `/refund-policy`, `/cookie-policy` | Legal pages (drafts, see ISSUES.md) |
 | `/opengraph-image`, `/icon.svg`, `/robots.txt`, `/sitemap.xml` | Metadata |
 | 404 | Branded `not-found.tsx` |
@@ -37,6 +37,12 @@ Part of the ATech Aircon Multi-Tenant Sales & Servicing SaaS Platform (`api/`, `
 - `src/components/ui/Combobox.tsx` — searchable select used for every dropdown.
 - `src/components/CookieBanner.tsx` — equal-weight accept/reject; non-essential scripts must check consent first.
 - Theme: inline script in `layout.tsx` applies `.dark` and `.js` before paint; `ThemeToggle` persists to `localStorage`.
+
+## Shop addresses
+
+- `shopSiteUrl(slug)` in `src/lib/site.ts` builds every link to a shop (directory "View booking page", the post-sign-up redirect, the sign-up form hint).
+- `NEXT_PUBLIC_TENANT_SITE_URL` empty (default): `${NEXT_PUBLIC_TENANT_APP_URL}/sites/{slug}`.
+- `NEXT_PUBLIC_TENANT_SITE_URL` set to a pattern with `{slug}`, such as `https://{slug}.aircon.atech.com`: each shop's own subdomain. Turn this on only after wildcard DNS and the wildcard domain on the tenant-app Vercel project are live. Locally: `http://{slug}.localhost:3012`.
 
 ## Environment Setup
 1. `npm install`

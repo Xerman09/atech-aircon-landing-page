@@ -54,6 +54,12 @@ describe("fetchLocations", () => {
 });
 
 describe("storefrontUrl", () => {
+  it("uses the shop's own subdomain when a {slug} pattern is set", () => {
+    expect(storefrontUrl("cool-air", "https://aircon-atech-app.vercel.app", "https://{slug}.aircon.atech.com/")).toBe("https://cool-air.aircon.atech.com");
+  });
+  it("falls back to the /sites/ path when the pattern has no {slug}", () => {
+    expect(storefrontUrl("cool-air", "https://aircon-atech-app.vercel.app", "https://aircon.atech.com")).toBe("https://aircon-atech-app.vercel.app/sites/cool-air");
+  });
   it("builds the tenant path URL", () => {
     expect(storefrontUrl("cool-air", "https://aircon-atech-app.vercel.app/")).toBe("https://aircon-atech-app.vercel.app/sites/cool-air");
   });

@@ -5,6 +5,8 @@ export const siteConfig = {
     "Booking, customer records, AC unit history, invoicing and collections in one place for aircon sales and service businesses in the Philippines.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   tenantAppUrl: process.env.NEXT_PUBLIC_TENANT_APP_URL ?? "http://localhost:3001",
+  /** Optional shop address pattern once wildcard DNS is live, e.g. `https://{slug}.aircon.atech.com`. Empty = `/sites/{slug}` links. */
+  tenantSiteUrl: process.env.NEXT_PUBLIC_TENANT_SITE_URL ?? "",
   apiUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/v1",
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
   privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL ?? "",
@@ -25,7 +27,27 @@ export const legalLinks = [
   { href: "/cookie-policy", label: "Cookie Policy" },
 ] as const;
 
-/** Public storefront URL for a tenant (path routing until wildcard DNS is enabled). */
-export function storefrontUrl(slug: string, base: string = siteConfig.tenantAppUrl): string {
-  return `${base.replace(/\/+$/, "")}/sites/${encodeURIComponent(slug)}`;
+/**
+ * Base URL of one shop's site, without a trailing slash.
+ * With a `{slug}` pattern (wildcard DNS live) it is the shop's own subdomain, e.g. `https://cool-air.aircon.atech.com`;
+ * otherwise it is the path form on the tenant app, e.g. `https://aircon-atech-app.vercel.app/sites/cool-air`.
+ */
+export function shopSiteUrl(
+  slug: string,
+  base: string = siteConfig.tenantAppUrl,
+  pattern: string = siteConfig.tenantSiteUrl,
+): string {
+  const safe = encodeURIComponent(slug);
+  if (pattern.includes("{slug}")) return pattern.replace("{slug}", safe).replace(/\/+$/, "");
+  return `${base.replace(/\/+$/, "")}/sites/${safe}`;
+}
+
+/** Shop address as shown to people, without the protocol, e.g. `cool-air.aircon.atech.com`. */
+export function shopSiteLabel(slug: string, base?: string, pattern?: string): string {
+  return shopSiteUrl(slug, base, pattern).replace(/^https?:\/\//, "");
+}
+
+/** Public storefront URL for a tenant. */
+export function storefrontUrl(slug: string, base?: string, pattern?: string): string {
+  return shopSiteUrl(slug, base, pattern);
 }

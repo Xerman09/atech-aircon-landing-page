@@ -21,7 +21,7 @@ import {
   type RegistrationValues,
   type SlugCheck,
 } from "@/lib/registration";
-import { siteConfig } from "@/lib/site";
+import { shopSiteLabel } from "@/lib/site";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { Turnstile, turnstileSiteKey } from "./Turnstile";
 import { buttonClasses } from "./ui/ButtonLink";
@@ -212,7 +212,6 @@ export function RegisterForm() {
   }
 
   const hasProblems = summary.length > 0 || formError;
-  const host = siteConfig.tenantAppUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "");
 
   return (
     <form noValidate onSubmit={onSubmit} aria-describedby="required-note" className="flex flex-col gap-8">
@@ -249,7 +248,7 @@ export function RegisterForm() {
           id="reg-slug"
           label={LABELS.slug}
           error={errors.slug}
-          hint={`Customers will visit ${host}/sites/${values.slug || "your-business"}`}
+          hint={`Customers will visit ${shopSiteLabel(values.slug || "your-business")}`}
           status={<SlugStatusLine status={slugStatus} localError={values.slug ? localSlugError : null} />}
         >
           {(p) => (

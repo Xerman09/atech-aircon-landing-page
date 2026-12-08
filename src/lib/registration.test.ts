@@ -92,6 +92,10 @@ describe("API calls", () => {
 });
 
 describe("adminLoginUrl", () => {
+  it("sends the owner to their own subdomain when a {slug} pattern is set", () => {
+    expect(adminLoginUrl("cool-breeze", "https://aircon-atech-app.vercel.app", "https://{slug}.aircon.atech.com")).toBe("https://cool-breeze.aircon.atech.com/admin/login");
+    expect(adminLoginUrl("cool-breeze", "http://localhost:3012", "http://{slug}.localhost:3012")).toBe("http://cool-breeze.localhost:3012/admin/login");
+  });
   it("builds the tenant admin login URL", () => {
     expect(adminLoginUrl("cool-breeze", "https://aircon-atech-app.vercel.app/")).toBe("https://aircon-atech-app.vercel.app/sites/cool-breeze/admin/login");
   });
