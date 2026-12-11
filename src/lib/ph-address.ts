@@ -115,3 +115,22 @@ export function usePhAddress(provinceName: string, cityName: string) {
     retry,
   } as const;
 }
+
+/**
+ * Postal code for a place picked outside the dropdowns (for example from the visitor's location):
+ * the barangay's own code when it has one, else the city's, else "".
+ */
+export async function postalCodeFor(provinceName: string, cityName: string, barangay: string): Promise<string> {
+  const province = (await loadProvinces()).find((p) => p.name === provinceName);
+  const city = province?.cities.find((c) => c.name === cityName);
+  if (!province || !city) return "";
+  if (barangay) {
+    try {
+      const own = (await loadBarangays(province.slug)).zips[city.code]?.[barangay];
+      if (own) return own;
+    } catch {
+      // Fall back to the city's code.
+    }
+  }
+  return city.zip;
+}

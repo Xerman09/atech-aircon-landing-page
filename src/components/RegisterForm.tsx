@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight, Check, CheckCircle2, Circle, Eye, EyeOff, ImagePlus, Loader2, Pencil, RotateCw, Trash2, X, XCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, CheckCircle2, Circle, Eye, EyeOff, ImagePlus, Loader2, LocateFixed, Pencil, RotateCw, Trash2, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -28,7 +28,8 @@ import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { Turnstile, turnstileSiteKey } from "./Turnstile";
 import { buttonClasses } from "./ui/ButtonLink";
 import { Combobox } from "./ui/Combobox";
-import { usePhAddress } from "@/lib/ph-address";
+import { currentPosition, LocationError, reverseGeocode } from "@/lib/geo";
+import { postalCodeFor, usePhAddress } from "@/lib/ph-address";
 
 const LABELS: Record<RegistrationField, string> = {
   business_name: "Business name",
@@ -201,6 +202,34 @@ export function RegisterForm() {
     chooseAddress({ barangay, postal_code: barangay ? address.barangayZipFor(barangay) : address.zipFor(values.city) });
     setPostalManual(false);
   };
+  /** "Use my current location": fills province, city and barangay from the device's position. */
+  const [locating, setLocating] = useState<{ state: "idle" | "busy" | "done" | "error"; message: string }>({ state: "idle", message: "" });
+  async function fillFromLocation() {
+    setLocating({ state: "busy", message: "Finding your location..." });
+    try {
+      const { lat, lng } = await currentPosition();
+      const found = await reverseGeocode(lat, lng);
+      if (!found.province) {
+        setLocating({ state: "error", message: "We could not match your location to an address. Choose it from the lists." });
+        return;
+      }
+      const city = found.city ?? "";
+      const barangay = city ? (found.barangay ?? "") : "";
+      const zip = city ? (await postalCodeFor(found.province, city, barangay)) || (found.postal_code ?? "") : "";
+      chooseAddress({ province: found.province, city, barangay, postal_code: zip });
+      setPostalManual(false);
+      const place = [barangay, city, found.province].filter(Boolean).join(", ");
+      const missing = !city ? "city or municipality and barangay" : !barangay ? "barangay" : "";
+      setLocating({
+        state: "done",
+        message: missing
+          ? `Filled in ${place}. Choose your ${missing} from the list.`
+          : `Filled in ${place}. Check it and change anything that is wrong.`,
+      });
+    } catch (err) {
+      setLocating({ state: "error", message: err instanceof LocationError ? err.message : "We could not look up your address. Choose it from the lists." });
+    }
+  }
   const postalKnown = values.city !== "" && address.zipFor(values.city) !== "";
   const postalLocked = !postalManual && (postalKnown || values.city === "");
 
@@ -409,6 +438,29 @@ export function RegisterForm() {
           </div>
         ) : (
           <>
+            <div className="flex flex-col items-start gap-2">
+              <button
+                type="button"
+                onClick={fillFromLocation}
+                disabled={locating.state === "busy" || address.status !== "ready"}
+                aria-describedby="reg-locate-note"
+                className={buttonClasses("secondary", "sm")}
+              >
+                {locating.state === "busy" ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <LocateFixed aria-hidden="true" className="size-4" />}
+                {locating.state === "busy" ? "Finding your location..." : "Use my current location"}
+              </button>
+              <p id="reg-locate-note" className="caption-5 text-fg-muted">
+                Your location is used once to look up your address and is not saved. You can also choose it from the lists.
+              </p>
+              <p
+                role="status"
+                data-state={locating.state}
+                className={`body-6 ${locating.state === "error" ? "text-destructive" : "text-fg"} ${locating.state === "idle" || locating.state === "busy" ? "sr-only" : "flex items-start gap-1.5"}`}
+              >
+                {locating.state === "error" ? <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" /> : locating.state === "done" ? <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" /> : null}
+                {locating.message}
+              </p>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <SelectField id="reg-province" error={errors.province}>
                 <Combobox
@@ -501,7 +553,15 @@ export function RegisterForm() {
           <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
             GeoNames
           </a>{" "}
-          (CC BY 4.0).
+          (CC BY 4.0). Location lookup by{" "}
+          <a href="https://nominatim.org" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+            Nominatim
+          </a>
+          , map data &copy;{" "}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+            OpenStreetMap contributors
+          </a>
+          .
         </p>
       </Fieldset>
 

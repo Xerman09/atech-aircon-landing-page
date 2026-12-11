@@ -44,6 +44,16 @@ function mockFetch(handler: Handler) {
   return fn;
 }
 
+/** Stubs the browser's location: a position, or a GeolocationPositionError code (1 = denied). */
+function setGeo(result: { lat: number; lng: number } | number) {
+  const getCurrentPosition = vi.fn((ok: PositionCallback, bad?: PositionErrorCallback | null) => {
+    if (typeof result === "number") bad?.({ code: result, message: "" } as GeolocationPositionError);
+    else ok({ coords: { latitude: result.lat, longitude: result.lng } } as GeolocationPosition);
+  });
+  Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition }, configurable: true });
+  return getCurrentPosition;
+}
+
 const slugOk: Handler = (url) => ok({ slug: url.split("/").pop(), available: true, reason: null });
 
 async function fillValid(user: ReturnType<typeof userEvent.setup>) {
@@ -142,6 +152,53 @@ describe("RegisterForm", { timeout: 15_000 }, () => {
     expect(screen.getByText(/do not have the postal code for this town/i)).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Postal code/), "2400");
     expect(screen.getByLabelText(/^Postal code/)).toHaveValue("2400");
+  });
+
+  it("fills the address from the current location", async () => {
+    setGeo({ lat: 14.658012, lng: 121.101 });
+    const fetchFn = mockFetch((url) =>
+      url.includes("/public/geo/reverse") ? ok({ province: "Metro Manila", city: "City of Marikina", barangay: "Malanday", postal_code: "1805" }) : slugOk(url),
+    );
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    await user.click(await screen.findByRole("button", { name: "Use my current location" }));
+    expect(await screen.findByText(/Filled in Malanday, City of Marikina, Metro Manila\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Province/ })).toHaveTextContent("Metro Manila");
+    expect(screen.getByRole("button", { name: /^City or municipality/ })).toHaveTextContent("City of Marikina");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Barangay/ })).toHaveTextContent("Malanday"));
+    expect(screen.getByLabelText(/^Postal code/)).toHaveValue("1805");
+    const geoCall = fetchFn.mock.calls.map(([u]) => String(u)).find((u) => u.includes("/public/geo/reverse"));
+    expect(geoCall).toContain("lat=14.65801");
+    expect(geoCall).toContain("lng=121.10100");
+  });
+
+  it("asks for the barangay when only the town matched and uses the map postal code when we have none", async () => {
+    setGeo({ lat: 15.9, lng: 120.6 });
+    mockFetch((url) => (url.includes("/public/geo/reverse") ? ok({ province: "Pangasinan", city: "Nozip Town", barangay: null, postal_code: "2440" }) : slugOk(url)));
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    await user.click(await screen.findByRole("button", { name: "Use my current location" }));
+    expect(await screen.findByText("Filled in Nozip Town, Pangasinan. Choose your barangay from the list.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Postal code/)).toHaveValue("2440");
+    expect(screen.getByLabelText(/^Postal code/)).not.toHaveAttribute("readonly");
+  });
+
+  it("explains when location is blocked or outside the Philippines", async () => {
+    setGeo(1);
+    const fetchFn = mockFetch((url) =>
+      url.includes("/public/geo/reverse") ? fail(422, "validation_error", "Invalid", { location: "This location is outside the Philippines. Choose your address from the lists." }) : slugOk(url),
+    );
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    const button = await screen.findByRole("button", { name: "Use my current location" });
+    await user.click(button);
+    expect(await screen.findByText(/Location access is blocked/)).toBeInTheDocument();
+    expect(fetchFn.mock.calls.some(([u]) => String(u).includes("/public/geo/reverse"))).toBe(false);
+
+    setGeo({ lat: 35.68, lng: 139.69 });
+    await user.click(button);
+    expect(await screen.findByText("This location is outside the Philippines. Choose your address from the lists.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Province/ })).toHaveTextContent("Choose your province");
   });
 
   it("offers a retry when the address list cannot load", async () => {

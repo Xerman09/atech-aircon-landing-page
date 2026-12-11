@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.12.0] - 2026-12-11
+### Added
+- "Use my current location" on `/register`: asks the browser for its position once, sends it to the API (`GET /v1/public/geo/reverse`, API 0.30.0), and fills in the province, city or municipality, barangay and postal code it matched. A status line says what was filled in and what is left to choose; blocked permission, timeouts, points outside the Philippines and failed lookups each get a plain message, and the lists still work as before. The position is not saved.
+### Changed
+- `Permissions-Policy` now allows `geolocation=(self)` (was off everywhere).
+- Privacy Policy explains the location lookup; the address caption credits Nominatim and OpenStreetMap contributors.
+
 ## [0.11.0] - 2026-12-11
 ### Changed
 - "Create my workspace" on `/register` stays unavailable (dimmed, `aria-disabled`) until every required field is valid, the page address is confirmed free, the Terms of Service and Privacy Policy are accepted and, where Turnstile is on, the human check is done. A "Still needed" list next to it names what is missing and is read out with the button. The button stays focusable, so pressing it anyway still opens the focused error summary instead of submitting. Submitting while the address is still being checked is also blocked.
