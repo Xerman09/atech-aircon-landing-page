@@ -71,7 +71,12 @@ test.describe("business registration", () => {
   test("blocks submission with a focused error summary", async ({ page }) => {
     await page.goto("/register");
     await dismissCookies(page);
-    await page.getByRole("button", { name: "Create my workspace" }).click();
+    const submit = page.getByRole("button", { name: "Create my workspace" });
+    await expect(submit).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByText("Still needed before you can create your workspace:")).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "Agree to the Terms of Service and Privacy Policy" })).toBeVisible();
+    // Pressing it anyway (force: Playwright will not click an aria-disabled button) does not submit; it explains what is missing.
+    await submit.click({ force: true });
     // Next.js renders its own role="alert" route announcer, so target the summary by its accessible name.
     const summary = page.getByRole("alert", { name: "Please fix the following" });
     await expect(summary).toBeFocused();

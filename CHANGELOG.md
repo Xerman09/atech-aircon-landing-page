@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.11.0] - 2026-12-11
+### Changed
+- "Create my workspace" on `/register` stays unavailable (dimmed, `aria-disabled`) until every required field is valid, the page address is confirmed free, the Terms of Service and Privacy Policy are accepted and, where Turnstile is on, the human check is done. A "Still needed" list next to it names what is missing and is read out with the button. The button stays focusable, so pressing it anyway still opens the focused error summary instead of submitting. Submitting while the address is still being checked is also blocked.
+
 ## [0.10.0] - 2026-12-11
 ### Added
 - Live password checklist on `/register`: each rule shows a tick once it is met, as you type, with one screen-reader status line ("4 of 6 password requirements met").

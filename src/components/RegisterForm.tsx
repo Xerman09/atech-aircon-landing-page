@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight, Check, CheckCircle2, Eye, EyeOff, ImagePlus, Loader2, Pencil, RotateCw, Trash2, X, XCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, CheckCircle2, Circle, Eye, EyeOff, ImagePlus, Loader2, Pencil, RotateCw, Trash2, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -48,6 +48,14 @@ const LABELS: Record<RegistrationField, string> = {
   password: "Password",
   plan: "Plan",
   accept_terms: "Terms and privacy",
+};
+
+/** How each missing item reads in the "Still needed" list next to the submit button. */
+const NEEDED: Partial<Record<RegistrationField, string>> = {
+  slug: "A page address",
+  logo: "A logo under 5 MB (or remove it)",
+  password: "A password that meets every rule",
+  accept_terms: "Agree to the Terms of Service and Privacy Policy",
 };
 
 const inputClass =
@@ -209,6 +217,7 @@ export function RegisterForm() {
     setFormError(null);
     const next = validateAll(values);
     if (slugStatus.state === "unavailable") next.slug = slugStatus.reason;
+    if (slugStatus.state === "checking" && !next.slug) next.slug = "Wait a moment while we check this page address.";
     if (turnstileSiteKey && !botToken) {
       setFormError("Please complete the human check before creating your account.");
     }
@@ -259,6 +268,13 @@ export function RegisterForm() {
   }
 
   const hasProblems = summary.length > 0 || formError;
+  // The button stays unavailable until every required field is valid, the address is free and the terms are accepted.
+  const fieldProblems = validateAll(values);
+  const stillNeeded = FIELD_ORDER.filter((f) => fieldProblems[f]).map((f) => NEEDED[f] ?? LABELS[f]);
+  if (!fieldProblems.slug && slugStatus.state === "checking") stillNeeded.unshift("Checking your page address");
+  if (!fieldProblems.slug && slugStatus.state === "unavailable") stillNeeded.unshift("A page address that is not taken");
+  if (turnstileSiteKey && !botToken) stillNeeded.push("Complete the human check");
+  const ready = stillNeeded.length === 0;
 
   return (
     <form noValidate onSubmit={onSubmit} aria-describedby="required-note" className="flex flex-col gap-8">
@@ -588,7 +604,28 @@ export function RegisterForm() {
 
       <Turnstile onToken={onBotToken} resetKey={botReset} />
 
-      <button type="submit" disabled={submitting} aria-busy={submitting} className={buttonClasses("primary", "md", "w-full sm:w-auto sm:self-start disabled:opacity-60")}>
+      {!ready && (
+        <div id="reg-still-needed" className="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted p-4">
+          <p className="body-6 font-medium text-fg">Still needed before you can create your workspace:</p>
+          <ul className="grid gap-1 sm:grid-cols-2">
+            {stillNeeded.map((item) => (
+              <li key={item} className="flex items-center gap-2 body-6 text-fg-muted">
+                <Circle aria-hidden="true" className="size-3 shrink-0" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={submitting}
+        aria-disabled={!ready || undefined}
+        aria-describedby={ready ? undefined : "reg-still-needed"}
+        aria-busy={submitting}
+        className={buttonClasses("primary", "md", `w-full sm:w-auto sm:self-start disabled:opacity-60 ${ready ? "" : "cursor-not-allowed opacity-50"}`)}
+      >
         {submitting ? (
           <>
             <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />

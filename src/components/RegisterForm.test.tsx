@@ -203,6 +203,36 @@ describe("RegisterForm", { timeout: 15_000 }, () => {
     expect(pw).toHaveAttribute("type", "text");
   });
 
+  it("keeps the submit button unavailable until everything is filled in and the terms are accepted", async () => {
+    const fetcher = mockFetch(slugOk);
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    const button = () => screen.getByRole("button", { name: /create my workspace/i });
+    const needed = () => within(screen.getByText(/Still needed/).parentElement as HTMLElement).getAllByRole("listitem").map((li) => li.textContent);
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    expect(button()).toHaveAccessibleDescription(/Still needed/);
+    expect(needed()).toEqual(expect.arrayContaining(["Business name", "Barangay", "First name", "Email", "A password that meets every rule", "Agree to the Terms of Service and Privacy Policy"]));
+
+    await fillValid(user);
+    await screen.findByText("This address is available");
+    // Everything except the terms: still blocked, and only the terms are listed.
+    await user.click(screen.getByRole("checkbox"));
+    expect(needed()).toEqual(["Agree to the Terms of Service and Privacy Policy"]);
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    await user.click(button());
+    expect(fetcher.mock.calls.some(([u]) => String(u).endsWith("/public/register"))).toBe(false);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Please accept the Terms of Service and Privacy Policy.");
+
+    await user.click(screen.getByRole("checkbox"));
+    expect(button()).not.toHaveAttribute("aria-disabled");
+    expect(screen.queryByText(/Still needed/)).not.toBeInTheDocument();
+    // A weak password takes it back out of reach.
+    await user.clear(screen.getByLabelText("Password"));
+    await user.type(screen.getByLabelText("Password"), "aircon2026");
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    expect(needed()).toEqual(["A password that meets every rule"]);
+  });
+
   it("submits, shows success and redirects to the tenant admin login", async () => {
     const assign = vi.spyOn(navigation, "assign").mockImplementation(() => {});
     const fetcher = mockFetch((url) =>
@@ -214,6 +244,8 @@ describe("RegisterForm", { timeout: 15_000 }, () => {
     render(<RegisterForm />);
     await fillValid(user);
     await screen.findByText("This address is available");
+    expect(screen.getByRole("button", { name: /create my workspace/i })).not.toHaveAttribute("aria-disabled");
+    expect(screen.queryByText(/Still needed/)).not.toBeInTheDocument();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await user.click(screen.getByRole("button", { name: /create my workspace/i }));
     expect(await screen.findByRole("heading", { name: "Cool Breeze Aircon is registered" })).toBeInTheDocument();
