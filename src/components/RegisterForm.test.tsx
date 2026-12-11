@@ -22,7 +22,11 @@ const slugOk: Handler = (url) => ok({ slug: url.split("/").pop(), available: tru
 
 async function fillValid(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Business name"), "Cool Breeze Aircon");
-  await user.type(screen.getByLabelText("City"), "Marikina");
+  await user.type(screen.getByLabelText("Barangay"), "Malanday");
+  await user.type(screen.getByLabelText("City or municipality"), "Marikina");
+  await user.click(screen.getByRole("button", { name: /^Province/ }));
+  await user.type(screen.getByRole("combobox", { name: "Filter province" }), "metro");
+  await user.click(screen.getByRole("option", { name: "Metro Manila" }));
   await user.type(screen.getByLabelText("Your full name"), "Maria Santos");
   await user.type(screen.getByLabelText("Email"), "maria@coolbreeze.test");
   await user.type(screen.getByLabelText("Mobile number"), "0917 123 4567");

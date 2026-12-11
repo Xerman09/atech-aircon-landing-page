@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.7.0] - 2026-12-11
+### Added
+- Full business address on `/register`, in its own "Business address" section:
+  - Street address (optional): house or unit number, street, building or purok. Shown on the booking page, so owners who work from home can leave it blank.
+  - Barangay (now required) and City or municipality (required).
+  - Province (required): searchable dropdown of the 82 provinces plus Metro Manila (`src/lib/provinces.ts`).
+  - Postal code (optional): 4 digits only; letters are removed as you type.
+- All five fields are sent to the API and saved on the business, so the booking page shows the full address from day one.
+### Changed
+- Registration E2E fills the new fields and accepts both shop address forms after sign-up (path or subdomain), so it passes whichever way the dev server is set up.
+
 ## [0.6.0] - 2026-12-08
 ### Added
 - Shop subdomain links. New optional setting `NEXT_PUBLIC_TENANT_SITE_URL`, a pattern with `{slug}` such as `https://{slug}.aircon.atech.com`. When it is set:

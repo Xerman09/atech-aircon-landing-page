@@ -1,4 +1,5 @@
 import { getJson, postFormData, postJson, type RequestOptions } from "./api";
+import { PH_PROVINCES } from "./provinces";
 import { shopSiteUrl } from "./site";
 
 /*
@@ -27,8 +28,12 @@ export interface RegistrationValues {
   email: string;
   phone: string;
   password: string;
-  city: string;
+  /** House or unit number, street, building or purok. Optional: shown on the public booking page. */
+  address_line: string;
   barangay: string;
+  city: string;
+  province: string;
+  postal_code: string;
   plan: PlanId;
   accept_terms: boolean;
 }
@@ -106,10 +111,18 @@ export function validateField(field: RegistrationField, values: RegistrationValu
       return phoneError(values.phone);
     case "password":
       return passwordError(values.password);
-    case "city":
-      return values.city.trim() ? (values.city.trim().length > 100 ? "Use at most 100 characters." : null) : "Enter the city where you are based.";
+    case "address_line":
+      return values.address_line.trim().length > 255 ? "Use at most 255 characters." : null;
     case "barangay":
-      return values.barangay.trim().length > 100 ? "Use at most 100 characters." : null;
+      return values.barangay.trim() ? (values.barangay.trim().length > 100 ? "Use at most 100 characters." : null) : "Enter your barangay.";
+    case "city":
+      return values.city.trim() ? (values.city.trim().length > 100 ? "Use at most 100 characters." : null) : "Enter your city or municipality.";
+    case "province":
+      return !values.province ? "Choose your province." : (PH_PROVINCES as readonly string[]).includes(values.province) ? null : "Choose a province from the list.";
+    case "postal_code": {
+      const code = values.postal_code.trim();
+      return code === "" || /^\d{4}$/.test(code) ? null : "Enter the 4-digit postal code.";
+    }
     case "plan":
       return PLAN_IDS.includes(values.plan) ? null : "Choose a plan.";
     case "accept_terms":
@@ -117,7 +130,7 @@ export function validateField(field: RegistrationField, values: RegistrationValu
   }
 }
 
-export const FIELD_ORDER: RegistrationField[] = ["business_name", "slug", "logo", "city", "barangay", "owner_name", "email", "phone", "password", "plan", "accept_terms"];
+export const FIELD_ORDER: RegistrationField[] = ["business_name", "slug", "logo", "address_line", "barangay", "city", "province", "postal_code", "owner_name", "email", "phone", "password", "plan", "accept_terms"];
 
 export function validateAll(values: RegistrationValues): FieldErrors {
   const errors: FieldErrors = {};
@@ -150,8 +163,10 @@ export async function submitRegistration(values: RegistrationValues, botToken: s
   const ownerName = values.owner_name.trim();
   const email = values.email.trim();
   const phone = values.phone.trim();
+  const addressLine = values.address_line.trim().replace(/\s+/g, " ");
   const city = values.city.trim();
   const barangay = values.barangay.trim();
+  const postalCode = values.postal_code.trim();
 
   if (values.logo) {
     const formData = new FormData();
@@ -161,8 +176,11 @@ export async function submitRegistration(values: RegistrationValues, botToken: s
     formData.set("email", email);
     formData.set("phone", phone);
     formData.set("password", values.password);
-    formData.set("city", city);
+    if (addressLine) formData.set("address_line", addressLine);
     if (barangay) formData.set("barangay", barangay);
+    formData.set("city", city);
+    formData.set("province", values.province);
+    if (postalCode) formData.set("postal_code", postalCode);
     formData.set("plan", values.plan);
     formData.set("accept_terms", values.accept_terms ? "true" : "false");
     if (botToken) formData.set("bot_token", botToken);
@@ -178,8 +196,11 @@ export async function submitRegistration(values: RegistrationValues, botToken: s
     email,
     phone,
     password: values.password,
-    city,
+    address_line: addressLine || null,
     barangay: barangay || null,
+    city,
+    province: values.province,
+    postal_code: postalCode || null,
     plan: values.plan,
     accept_terms: values.accept_terms,
     bot_token: botToken,

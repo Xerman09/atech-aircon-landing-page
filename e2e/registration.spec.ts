@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const TENANT_APP = process.env.E2E_TENANT_APP_URL ?? "http://localhost:3001";
 
 /** Unique per run so the test never collides with earlier registrations in the dev database. */
 const unique = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
@@ -21,7 +20,7 @@ test.describe("business registration", () => {
     const slug = `e2e-cooling-${id}`;
 
     // The tenant app is built in Phase 5; stub its login page so the redirect target can be asserted.
-    await page.route(`${TENANT_APP}/**`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Tenant admin login</h1>" }));
+    await page.route(/\/admin\/login$/, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Tenant admin login</h1>" }));
 
     await page.goto("/register?plan=pro");
     await dismissCookies(page);
@@ -40,8 +39,13 @@ test.describe("business registration", () => {
     });
     await expect(page.getByText(/shop-logo\.png/i)).toBeVisible();
 
-    await page.getByLabel("City").fill("Marikina");
+    await page.getByLabel("Street address").fill("12 Rizal St.");
     await page.getByLabel("Barangay").fill("Malanday");
+    await page.getByLabel("City or municipality").fill("Marikina");
+    await page.getByRole("button", { name: /^Province/ }).click();
+    await page.getByRole("combobox", { name: "Filter province" }).fill("metro");
+    await page.getByRole("option", { name: "Metro Manila" }).click();
+    await page.getByLabel("Postal code").fill("1805");
     await page.getByLabel("Your full name").fill("Maria Santos");
     await page.getByLabel("Email").fill(`owner+${id}@example.test`);
     await page.getByLabel("Mobile number").fill("0917 123 4567");
@@ -50,7 +54,8 @@ test.describe("business registration", () => {
     await page.getByRole("button", { name: "Create my workspace" }).click();
 
     await expect(page.getByRole("heading", { name: `${name} is registered` })).toBeVisible();
-    await page.waitForURL(`${TENANT_APP}/sites/${slug}/admin/login`, { timeout: 10_000 });
+    // Path mode lands on {app}/sites/{slug}/admin/login; subdomain mode (NEXT_PUBLIC_TENANT_SITE_URL) on {slug}.{host}/admin/login.
+    await page.waitForURL((url) => url.pathname.endsWith("/admin/login") && url.href.includes(slug), { timeout: 10_000 });
     await expect(page.getByRole("heading", { name: "Tenant admin login" })).toBeVisible();
   });
 

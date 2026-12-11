@@ -25,13 +25,18 @@ import { shopSiteLabel } from "@/lib/site";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { Turnstile, turnstileSiteKey } from "./Turnstile";
 import { buttonClasses } from "./ui/ButtonLink";
+import { Combobox } from "./ui/Combobox";
+import { PH_PROVINCES } from "@/lib/provinces";
 
 const LABELS: Record<RegistrationField, string> = {
   business_name: "Business name",
   slug: "Page address",
   logo: "Business logo",
-  city: "City",
+  address_line: "Street address",
   barangay: "Barangay",
+  city: "City or municipality",
+  province: "Province",
+  postal_code: "Postal code",
   owner_name: "Your full name",
   email: "Email",
   phone: "Mobile number",
@@ -59,8 +64,11 @@ export function RegisterForm() {
     email: "",
     phone: "",
     password: "",
-    city: "",
+    address_line: "",
     barangay: "",
+    city: "",
+    province: "",
+    postal_code: "",
     plan: isPlanId(initialPlan) ? initialPlan : "free",
     accept_terms: false,
   });
@@ -333,12 +341,43 @@ export function RegisterForm() {
             </div>
           )}
         </Field>
+      </Fieldset>
+
+      <Fieldset legend="Business address">
+        <Field
+          id="reg-address_line"
+          label={LABELS.address_line}
+          optional
+          hint="House or unit number, street, building or purok. Shown on your booking page, so leave it blank if you work from home."
+          error={errors.address_line}
+        >
+          {(p) => <input {...p} type="text" autoComplete="address-line1" placeholder="e.g. 12 Rizal St., Purok 3" value={values.address_line} onChange={(e) => set("address_line", e.target.value)} onBlur={() => blur("address_line")} className={inputClass} />}
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="reg-barangay" label={LABELS.barangay} error={errors.barangay}>
+            {(p) => <input {...p} type="text" autoComplete="address-level3" value={values.barangay} onChange={(e) => set("barangay", e.target.value)} onBlur={() => blur("barangay")} className={inputClass} />}
+          </Field>
           <Field id="reg-city" label={LABELS.city} error={errors.city}>
             {(p) => <input {...p} type="text" autoComplete="address-level2" value={values.city} onChange={(e) => set("city", e.target.value)} onBlur={() => blur("city")} className={inputClass} />}
           </Field>
-          <Field id="reg-barangay" label={LABELS.barangay} optional error={errors.barangay}>
-            {(p) => <input {...p} type="text" autoComplete="address-level3" value={values.barangay} onChange={(e) => set("barangay", e.target.value)} onBlur={() => blur("barangay")} className={inputClass} />}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div id="reg-province" tabIndex={-1} className="flex flex-col gap-2 outline-none">
+            <Combobox
+              label={LABELS.province}
+              allLabel="Choose your province"
+              placeholder="Type to search provinces"
+              options={[...PH_PROVINCES]}
+              value={values.province}
+              onChange={(v) => {
+                setValues((prev) => ({ ...prev, province: v }));
+                setErrors((prev) => ({ ...prev, province: validateField("province", { ...values, province: v }) ?? undefined }));
+              }}
+            />
+            {errors.province && <FieldError id="reg-province-error">{errors.province}</FieldError>}
+          </div>
+          <Field id="reg-postal_code" label={LABELS.postal_code} optional error={errors.postal_code}>
+            {(p) => <input {...p} type="text" inputMode="numeric" autoComplete="postal-code" placeholder="e.g. 2441" value={values.postal_code} onChange={(e) => set("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} onBlur={() => blur("postal_code")} className={inputClass} />}
           </Field>
         </div>
       </Fieldset>

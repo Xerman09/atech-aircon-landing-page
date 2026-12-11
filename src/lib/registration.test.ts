@@ -8,8 +8,11 @@ const valid: RegistrationValues = {
   email: "maria@coolbreeze.test",
   phone: "0917 123 4567",
   password: "Aircon2026pass",
+  address_line: "",
+  barangay: "Malanday",
   city: "Marikina",
-  barangay: "",
+  province: "Metro Manila",
+  postal_code: "",
   plan: "starter",
   accept_terms: true,
 };
@@ -49,8 +52,11 @@ describe("field rules", () => {
 
   it("validateAll returns nothing for valid input and every problem for empty input", () => {
     expect(validateAll(valid)).toEqual({});
-    const errors = validateAll({ ...valid, business_name: "", slug: "", owner_name: "", email: "", phone: "", password: "", city: "", accept_terms: false });
-    expect(Object.keys(errors).sort()).toEqual(["accept_terms", "business_name", "city", "email", "owner_name", "password", "phone", "slug"]);
+    const errors = validateAll({ ...valid, business_name: "", slug: "", owner_name: "", email: "", phone: "", password: "", barangay: "", city: "", province: "", accept_terms: false });
+    expect(Object.keys(errors).sort()).toEqual(["accept_terms", "barangay", "business_name", "city", "email", "owner_name", "password", "phone", "province", "slug"]);
+    expect(validateAll({ ...valid, province: "Atlantis" }).province).toBe("Choose a province from the list.");
+    expect(validateAll({ ...valid, postal_code: "24A1" }).postal_code).toBe("Enter the 4-digit postal code.");
+    expect(validateAll({ ...valid, postal_code: "2441", address_line: "12 Rizal St." })).toEqual({});
     const badLogo = new File(["pdf"], "logo.pdf", { type: "application/pdf" });
     expect(validateAll({ ...valid, logo: badLogo }).logo).toMatch(/JPEG, PNG or WebP/i);
   });
@@ -65,12 +71,12 @@ describe("API calls", () => {
 
   it("posts a trimmed payload with the bot token", async () => {
     const fetcher = vi.fn().mockResolvedValue(json(201, { success: true, data: { business: { slug: "cool-breeze" } }, meta: null, error: null }));
-    await submitRegistration({ ...valid, business_name: "  Cool Breeze Aircon ", barangay: "  " }, "tok", { fetcher, baseUrl: "https://api.test/v1" });
+    await submitRegistration({ ...valid, business_name: "  Cool Breeze Aircon ", address_line: "  12   Rizal St. ", postal_code: " " }, "tok", { fetcher, baseUrl: "https://api.test/v1" });
     const [url, init] = fetcher.mock.calls[0];
     expect(url).toBe("https://api.test/v1/public/register");
     expect(init.method).toBe("POST");
     const body = JSON.parse(init.body);
-    expect(body).toMatchObject({ business_name: "Cool Breeze Aircon", barangay: null, bot_token: "tok", accept_terms: true });
+    expect(body).toMatchObject({ business_name: "Cool Breeze Aircon", address_line: "12 Rizal St.", barangay: "Malanday", city: "Marikina", province: "Metro Manila", postal_code: null, bot_token: "tok", accept_terms: true });
   });
 
   it("surfaces server field errors", async () => {
