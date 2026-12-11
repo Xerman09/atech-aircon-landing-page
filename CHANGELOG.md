@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.8.1] - 2026-12-11
+### Changed
+- Postal code on `/register` is now automatic. It fills in when the city or municipality is chosen, and switches to the barangay's own code where it has one (for example Malanday, Marikina is 1805). The field is read-only, with a "Use a different postal code" button for the rare case it is wrong. For the 31 towns with no code on file, the owner types it.
+- Postal codes now come from GeoNames (CC BY 4.0), which covers 1,582 of 1,642 towns. PSGC's own codes are only a fallback because some are wrong (it lists Rosales as 2426; the right code is 2441). Metro Manila uses each city's main post office code, and barangay codes where GeoNames names the barangay. Manila barangays use their district's code. Credit line added under the address.
+### Fixed
+- 18 town names and 439 barangay names showed a garbled n-tilde ("Las PiÃ±as"). The build script repairs them.
+
 ## [0.8.0] - 2026-12-11
 ### Changed
 - `/register` address: Province, City or municipality and Barangay are now linked, searchable dropdowns. Each list shows only places inside the one chosen above it, and changing a place clears the ones below. Lists come from the PSGC (Philippine Statistics Authority): 83 provinces including Metro Manila, 1,642 cities and municipalities, 42,027 barangays.

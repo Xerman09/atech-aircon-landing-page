@@ -12,12 +12,12 @@ const { resetPhAddressCache } = await import("@/lib/ph-address");
 const ADDRESS_INDEX = {
   provinces: [
     { name: "Metro Manila", slug: "metro-manila", cities: [{ code: "1380700000", name: "City of Marikina", zip: "1800" }, { code: "1381200000", name: "City of Pasig", zip: "1600" }] },
-    { name: "Pangasinan", slug: "pangasinan", cities: [{ code: "0105531000", name: "Rosales", zip: "2426" }] },
+    { name: "Pangasinan", slug: "pangasinan", cities: [{ code: "0105531000", name: "Rosales", zip: "2441" }, { code: "0105599000", name: "Nozip Town", zip: "" }] },
   ],
 };
-const ADDRESS_BARANGAYS: Record<string, Record<string, string[]>> = {
-  "metro-manila": { "1380700000": ["Concepcion Uno", "Malanday"], "1381200000": ["Kapitolyo"] },
-  pangasinan: { "0105531000": ["Carmen East", "Carmen West"] },
+const ADDRESS_BARANGAYS: Record<string, { barangays: Record<string, string[]>; zips: Record<string, Record<string, string>> }> = {
+  "metro-manila": { barangays: { "1380700000": ["Concepcion Uno", "Malanday"], "1381200000": ["Kapitolyo"] }, zips: { "1380700000": { Malanday: "1805" } } },
+  pangasinan: { barangays: { "0105531000": ["Carmen East", "Carmen West"], "0105599000": ["Poblacion"] }, zips: {} },
 };
 let addressDown = false;
 const addressFile = (url: string): Response | null => {
@@ -25,7 +25,7 @@ const addressFile = (url: string): Response | null => {
   if (addressDown) return new Response("down", { status: 503 });
   if (url.endsWith("/index.json")) return new Response(JSON.stringify(ADDRESS_INDEX));
   const slug = /barangays\/([a-z-]+)\.json$/.exec(url)?.[1] ?? "";
-  return new Response(JSON.stringify(ADDRESS_BARANGAYS[slug] ?? {}));
+  return new Response(JSON.stringify(ADDRESS_BARANGAYS[slug] ?? { barangays: {}, zips: {} }));
 };
 
 async function pick(user: ReturnType<typeof userEvent.setup>, field: string, option: string) {
@@ -77,25 +77,53 @@ describe("RegisterForm", () => {
     await user.click(screen.getByRole("button", { name: /^City or municipality/ }));
     expect(screen.queryByRole("option", { name: "City of Marikina" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("option", { name: "Rosales" }));
-    expect(screen.getByLabelText(/^Postal code/)).toHaveValue("2426");
+    expect(screen.getByLabelText(/^Postal code/)).toHaveValue("2441");
+    expect(screen.getByLabelText(/^Postal code/)).toHaveAttribute("readonly");
     await pick(user, "Barangay", "Carmen West");
     expect(screen.getByRole("button", { name: /^Barangay/ })).toHaveTextContent("Carmen West");
 
-    // A different province clears the town, barangay and the postal code we filled in.
+    // A different province clears the town, barangay and postal code.
     await pick(user, "Province", "Metro Manila");
     expect(screen.getByRole("button", { name: /^City or municipality/ })).toHaveTextContent("Choose your city or municipality");
     expect(screen.getByRole("button", { name: /^Barangay/ })).toBeDisabled();
     expect(screen.getByLabelText(/^Postal code/)).toHaveValue("");
   });
 
-  it("keeps a postal code the owner typed when the town changes", async () => {
+  it("fills the postal code from the barangay or city and lets the owner override it", async () => {
     mockFetch(slugOk);
     const user = userEvent.setup();
     render(<RegisterForm />);
+    const postal = () => screen.getByLabelText(/^Postal code/);
+    expect(postal()).toHaveAttribute("readonly");
     await pick(user, "Province", "Metro Manila");
-    await user.type(screen.getByLabelText(/^Postal code/), "1811");
+    await pick(user, "City or municipality", "City of Marikina");
+    expect(postal()).toHaveValue("1800");
+    await pick(user, "Barangay", "Malanday");
+    expect(postal()).toHaveValue("1805");
+    await pick(user, "Barangay", "Concepcion Uno");
+    expect(postal()).toHaveValue("1800");
+
+    await user.click(screen.getByRole("button", { name: "Use a different postal code" }));
+    expect(postal()).not.toHaveAttribute("readonly");
+    await user.clear(postal());
+    await user.type(postal(), "18a11");
+    expect(postal()).toHaveValue("1811");
+    // Choosing another place puts the automatic code back.
     await pick(user, "City or municipality", "City of Pasig");
-    expect(screen.getByLabelText(/^Postal code/)).toHaveValue("1811");
+    expect(postal()).toHaveValue("1600");
+    expect(postal()).toHaveAttribute("readonly");
+  });
+
+  it("asks for the postal code when the town has none on file", async () => {
+    mockFetch(slugOk);
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    await pick(user, "Province", "Pangasinan");
+    await pick(user, "City or municipality", "Nozip Town");
+    expect(screen.getByLabelText(/^Postal code/)).not.toHaveAttribute("readonly");
+    expect(screen.getByText(/do not have the postal code for this town/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Postal code/), "2400");
+    expect(screen.getByLabelText(/^Postal code/)).toHaveValue("2400");
   });
 
   it("offers a retry when the address list cannot load", async () => {
@@ -172,7 +200,7 @@ describe("RegisterForm", () => {
     await user.click(screen.getByRole("button", { name: /create my workspace/i }));
     expect(await screen.findByRole("heading", { name: "Cool Breeze Aircon is registered" })).toBeInTheDocument();
     const post = fetcher.mock.calls.find(([u]) => String(u).endsWith("/public/register"));
-    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ slug: "cool-breeze-aircon", accept_terms: true, plan: "free", province: "Metro Manila", city: "City of Marikina", barangay: "Malanday", postal_code: "1800" });
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ slug: "cool-breeze-aircon", accept_terms: true, plan: "free", province: "Metro Manila", city: "City of Marikina", barangay: "Malanday", postal_code: "1805" });
     await act(async () => {
       vi.advanceTimersByTime(3000);
     });

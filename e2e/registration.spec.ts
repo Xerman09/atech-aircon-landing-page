@@ -50,7 +50,7 @@ test.describe("business registration", () => {
     await page.getByRole("button", { name: /^Barangay/ }).click();
     await page.getByRole("combobox", { name: "Filter barangay" }).fill("malanday");
     await page.getByRole("option", { name: "Malanday" }).click();
-    await page.getByLabel("Postal code").fill("1805");
+    await expect(page.getByLabel("Postal code")).toHaveValue("1805");
     await page.getByLabel("Your full name").fill("Maria Santos");
     await page.getByLabel("Email").fill(`owner+${id}@example.test`);
     await page.getByLabel("Mobile number").fill("0917 123 4567");

@@ -20,11 +20,17 @@ export interface PhProvince {
   cities: PhCity[];
 }
 
+/** One province's barangays by city code, plus postal codes for barangays whose code differs from their city's. */
+export interface PhBarangayFile {
+  barangays: Record<string, string[]>;
+  zips: Record<string, Record<string, string>>;
+}
+
 type Load<T> = { state: "loading" } | { state: "error" } | { state: "ready"; data: T };
 
 const BASE = "/ph-address";
 let indexPromise: Promise<PhProvince[]> | null = null;
-const barangayCache = new Map<string, Promise<Record<string, string[]>>>();
+const barangayCache = new Map<string, Promise<PhBarangayFile>>();
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -42,10 +48,10 @@ export function loadProvinces(): Promise<PhProvince[]> {
   return indexPromise;
 }
 
-export function loadBarangays(provinceSlug: string): Promise<Record<string, string[]>> {
+export function loadBarangays(provinceSlug: string): Promise<PhBarangayFile> {
   let p = barangayCache.get(provinceSlug);
   if (!p) {
-    p = getJson<Record<string, string[]>>(`${BASE}/barangays/${provinceSlug}.json`).catch((e) => {
+    p = getJson<PhBarangayFile>(`${BASE}/barangays/${provinceSlug}.json`).catch((e) => {
       barangayCache.delete(provinceSlug);
       throw e;
     });
@@ -63,7 +69,7 @@ export function resetPhAddressCache() {
 /** Loads the lists for the chosen province and city. Names are the stored values. */
 export function usePhAddress(provinceName: string, cityName: string) {
   const [provinces, setProvinces] = useState<Load<PhProvince[]>>({ state: "loading" });
-  const [barangays, setBarangays] = useState<Load<Record<string, string[]>> | null>(null);
+  const [barangays, setBarangays] = useState<Load<PhBarangayFile> | null>(null);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -101,8 +107,11 @@ export function usePhAddress(provinceName: string, cityName: string) {
     provinceNames: provinces.state === "ready" ? provinces.data.map((p) => p.name) : [],
     cityNames: province ? province.cities.map((c) => c.name) : [],
     barangayStatus: !city ? "idle" : (barangays?.state ?? "loading"),
-    barangayNames: city && barangays?.state === "ready" ? (barangays.data[city.code] ?? []) : [],
+    barangayNames: city && barangays?.state === "ready" ? (barangays.data.barangays[city.code] ?? []) : [],
+    /** Postal code for a city in the chosen province, or "" when unknown. */
     zipFor: (name: string) => province?.cities.find((c) => c.name === name)?.zip ?? "",
+    /** Postal code for a barangay of the chosen city: its own code when it has one, else the city's. */
+    barangayZipFor: (name: string) => (city && barangays?.state === "ready" ? barangays.data.zips[city.code]?.[name] : undefined) ?? city?.zip ?? "",
     retry,
   } as const;
 }

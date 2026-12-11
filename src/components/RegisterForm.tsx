@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, ImagePlus, Loader2, RotateCw, Trash2, XCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, ImagePlus, Loader2, Pencil, RotateCw, Trash2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -158,7 +158,8 @@ export function RegisterForm() {
   };
 
   const address = usePhAddress(values.province, values.city);
-  const [autoZip, setAutoZip] = useState("");
+  /** The owner chose to type the postal code instead of using the one from their city or barangay. */
+  const [postalManual, setPostalManual] = useState(false);
 
   /** Picking a place clears the fields below it and any error shown for it. */
   const chooseAddress = (patch: Partial<RegistrationValues>) => {
@@ -169,20 +170,23 @@ export function RegisterForm() {
       return next;
     });
   };
+  // The postal code follows the chosen place: the barangay's own code when it has one, else the city's.
   const chooseProvince = (province: string) => {
     if (province === values.province) return;
-    const clearZip = values.postal_code === autoZip;
-    chooseAddress({ province, city: "", barangay: "", ...(clearZip ? { postal_code: "" } : {}) });
-    setAutoZip("");
+    chooseAddress({ province, city: "", barangay: "", postal_code: "" });
+    setPostalManual(false);
   };
   const chooseCity = (city: string) => {
     if (city === values.city) return;
-    const zip = address.zipFor(city);
-    const replaceZip = values.postal_code === "" || values.postal_code === autoZip;
-    chooseAddress({ city, barangay: "", ...(replaceZip ? { postal_code: zip } : {}) });
-    if (replaceZip) setAutoZip(zip);
+    chooseAddress({ city, barangay: "", postal_code: address.zipFor(city) });
+    setPostalManual(false);
   };
-  const chooseBarangay = (barangay: string) => chooseAddress({ barangay });
+  const chooseBarangay = (barangay: string) => {
+    chooseAddress({ barangay, postal_code: barangay ? address.barangayZipFor(barangay) : address.zipFor(values.city) });
+    setPostalManual(false);
+  };
+  const postalKnown = values.city !== "" && address.zipFor(values.city) !== "";
+  const postalLocked = !postalManual && (postalKnown || values.city === "");
 
   const onBotToken = useCallback((t: string | null) => setBotToken(t), []);
 
@@ -425,8 +429,36 @@ export function RegisterForm() {
                   />
                 )}
               </SelectField>
-              <Field id="reg-postal_code" label={LABELS.postal_code} optional error={errors.postal_code} hint={values.postal_code && values.postal_code === autoZip ? "Filled in from your city. Change it if yours is different." : undefined}>
-                {(p) => <input {...p} type="text" inputMode="numeric" autoComplete="postal-code" placeholder="e.g. 2426" value={values.postal_code} onChange={(e) => set("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} onBlur={() => blur("postal_code")} className={inputClass} />}
+              <Field
+                id="reg-postal_code"
+                label={LABELS.postal_code}
+                optional
+                error={errors.postal_code}
+                hint={
+                  values.city === ""
+                    ? "Fills in when you choose your city or municipality."
+                    : postalLocked
+                      ? `Filled in from your ${values.barangay ? "barangay" : "city or municipality"}.`
+                      : postalKnown
+                        ? "Enter your postal code."
+                        : "We do not have the postal code for this town yet. Enter it if you know it."
+                }
+                status={
+                  postalLocked && values.postal_code ? (
+                    <button type="button" onClick={() => setPostalManual(true)} className="inline-flex min-h-11 items-center gap-1.5 body-6 font-medium text-accent-strong underline underline-offset-4">
+                      <Pencil aria-hidden="true" className="size-4" />
+                      Use a different postal code
+                    </button>
+                  ) : undefined
+                }
+              >
+                {(p) =>
+                  postalLocked ? (
+                    <input {...p} type="text" readOnly aria-readonly="true" value={values.postal_code} placeholder="Automatic" className={`${inputClass} bg-surface-muted text-fg-muted`} />
+                  ) : (
+                    <input {...p} type="text" inputMode="numeric" autoComplete="postal-code" placeholder="e.g. 2441" value={values.postal_code} onChange={(e) => set("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} onBlur={() => blur("postal_code")} className={inputClass} />
+                  )
+                }
               </Field>
             </div>
           </>
@@ -440,6 +472,13 @@ export function RegisterForm() {
         >
           {(p) => <input {...p} type="text" autoComplete="address-line1" placeholder="e.g. 12 Rizal St., Purok 3" value={values.address_line} onChange={(e) => set("address_line", e.target.value)} onBlur={() => blur("address_line")} className={inputClass} />}
         </Field>
+        <p className="caption-5 text-fg-muted">
+          Places from the Philippine Statistics Authority (PSGC). Postal codes from{" "}
+          <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+            GeoNames
+          </a>{" "}
+          (CC BY 4.0).
+        </p>
       </Fieldset>
 
       <Fieldset legend="Account owner">
