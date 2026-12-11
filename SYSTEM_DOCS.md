@@ -60,3 +60,7 @@ The directory needs the API running (`NEXT_PUBLIC_API_URL`). For local data, loa
 
 ## Accessibility & UX guarantees
 Skip link, visible focus rings, 44x44px targets, `prefers-reduced-motion` support, no emojis, light/dark verified at 375 / 768 / 1440px, sticky header and cookie banner never cover content.
+
+## Shop address rules sync
+
+The API's `api/src/Registration/SlugPolicy.php` is the source of truth for shop addresses (3-40 characters, lowercase letters, numbers and single hyphens, 34 reserved names). This app keeps its own copy; `src/lib/slug-policy-sync.test.ts` fails if the copy drifts. Run it with the api repo checked out next to this one, or set `SLUG_POLICY_PATH`.

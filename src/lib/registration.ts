@@ -14,7 +14,8 @@ export const SLUG_MIN = 3;
 export const SLUG_MAX = 40;
 export const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_LOGO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
-const RESERVED = new Set([
+/** Must match api/src/Registration/SlugPolicy.php; slug-policy-sync.test.ts checks this. */
+export const RESERVED_SLUGS = new Set([
   "admin", "administrator", "api", "app", "apps", "assets", "atech", "auth", "billing", "blog", "cdn", "dashboard",
   "dev", "docs", "help", "login", "logout", "mail", "register", "root", "signup", "sites", "staging", "static",
   "status", "super-admin", "superadmin", "support", "system", "test", "uploads", "www", "aircon", "official",
@@ -55,7 +56,7 @@ export function suggestSlug(name: string): string {
 export function slugError(slug: string): string | null {
   if (slug.length < SLUG_MIN || slug.length > SLUG_MAX) return `Use ${SLUG_MIN} to ${SLUG_MAX} characters.`;
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return "Use lowercase letters, numbers and single hyphens, without a hyphen at the start or end.";
-  if (RESERVED.has(slug) || slug.startsWith("xn--")) return "This address is reserved. Please choose another.";
+  if (RESERVED_SLUGS.has(slug) || slug.startsWith("xn--")) return "This address is reserved. Please choose another.";
   return null;
 }
 
