@@ -21,11 +21,32 @@ export const RESERVED_SLUGS = new Set([
   "status", "super-admin", "superadmin", "support", "system", "test", "uploads", "www", "aircon", "official",
 ]);
 
+export const NAME_SUFFIXES = ["Jr.", "Sr.", "II", "III", "IV", "V"] as const;
+/** A letter first, then letters, spaces, periods, apostrophes or hyphens ("Ma. Cristina", "O'Neil", "Dela Cruz-Reyes"). */
+const NAME_PATTERN = /^\p{L}[\p{L}\p{M} .'\u2019-]*$/u;
+
+function namePartError(value: string, required: boolean, missing: string): string | null {
+  const v = value.trim();
+  if (!v) return required ? missing : null;
+  if (v.length > 60) return "Use 60 characters or fewer.";
+  return NAME_PATTERN.test(v) ? null : "Use letters, spaces, hyphens, apostrophes and periods only.";
+}
+
+/** The owner's name as one line, e.g. "Juan S. Dela Cruz Jr.". */
+export function ownerFullName(values: Pick<RegistrationValues, "owner_first_name" | "owner_middle_name" | "owner_last_name" | "owner_suffix">): string {
+  return [values.owner_first_name, values.owner_middle_name, values.owner_last_name, values.owner_suffix].map((v) => v.trim().replace(/\s+/g, " ")).filter(Boolean).join(" ");
+}
+
 export interface RegistrationValues {
   business_name: string;
   slug: string;
   logo?: File | null;
-  owner_name: string;
+  owner_first_name: string;
+  /** Optional. */
+  owner_middle_name: string;
+  owner_last_name: string;
+  /** Optional: one of NAME_SUFFIXES, or "". */
+  owner_suffix: string;
   email: string;
   phone: string;
   password: string;
@@ -102,10 +123,14 @@ export function validateField(field: RegistrationField, values: RegistrationValu
       }
       return null;
     }
-    case "owner_name": {
-      const n = values.owner_name.trim().length;
-      return n === 0 ? "Enter the account owner's full name." : n < 2 || n > 150 ? "Use 2 to 150 characters." : null;
-    }
+    case "owner_first_name":
+      return namePartError(values.owner_first_name, true, "Enter your first name.");
+    case "owner_middle_name":
+      return namePartError(values.owner_middle_name, false, "");
+    case "owner_last_name":
+      return namePartError(values.owner_last_name, true, "Enter your last name.");
+    case "owner_suffix":
+      return values.owner_suffix === "" || (NAME_SUFFIXES as readonly string[]).includes(values.owner_suffix) ? null : "Choose a suffix from the list.";
     case "email":
       return emailError(values.email);
     case "phone":
@@ -131,7 +156,7 @@ export function validateField(field: RegistrationField, values: RegistrationValu
   }
 }
 
-export const FIELD_ORDER: RegistrationField[] = ["business_name", "slug", "logo", "address_line", "barangay", "city", "province", "postal_code", "owner_name", "email", "phone", "password", "plan", "accept_terms"];
+export const FIELD_ORDER: RegistrationField[] = ["business_name", "slug", "logo", "address_line", "barangay", "city", "province", "postal_code", "owner_first_name", "owner_middle_name", "owner_last_name", "owner_suffix", "email", "phone", "password", "plan", "accept_terms"];
 
 export function validateAll(values: RegistrationValues): FieldErrors {
   const errors: FieldErrors = {};
@@ -161,7 +186,12 @@ export interface RegistrationResult {
 
 export async function submitRegistration(values: RegistrationValues, botToken: string | null, opts: RequestOptions = {}): Promise<RegistrationResult> {
   const businessName = values.business_name.trim();
-  const ownerName = values.owner_name.trim();
+  const owner = {
+    owner_first_name: values.owner_first_name.trim().replace(/\s+/g, " "),
+    owner_middle_name: values.owner_middle_name.trim().replace(/\s+/g, " "),
+    owner_last_name: values.owner_last_name.trim().replace(/\s+/g, " "),
+    owner_suffix: values.owner_suffix,
+  };
   const email = values.email.trim();
   const phone = values.phone.trim();
   const addressLine = values.address_line.trim().replace(/\s+/g, " ");
@@ -173,7 +203,7 @@ export async function submitRegistration(values: RegistrationValues, botToken: s
     const formData = new FormData();
     formData.set("business_name", businessName);
     formData.set("slug", values.slug);
-    formData.set("owner_name", ownerName);
+    for (const [key, value] of Object.entries(owner)) if (value) formData.set(key, value);
     formData.set("email", email);
     formData.set("phone", phone);
     formData.set("password", values.password);
@@ -193,7 +223,10 @@ export async function submitRegistration(values: RegistrationValues, botToken: s
   const payload = {
     business_name: businessName,
     slug: values.slug,
-    owner_name: ownerName,
+    owner_first_name: owner.owner_first_name,
+    owner_middle_name: owner.owner_middle_name || null,
+    owner_last_name: owner.owner_last_name,
+    owner_suffix: owner.owner_suffix || null,
     email,
     phone,
     password: values.password,

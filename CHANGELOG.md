@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.9.0] - 2026-12-11
+### Changed
+- `/register` asks for the owner's name in parts: First name, Middle name (optional), Last name and Suffix (optional searchable list: Jr., Sr., II, III, IV, V). Each part allows letters (accents included), spaces, periods, apostrophes and hyphens, up to 60 characters. The form sends `owner_first_name`, `owner_middle_name`, `owner_last_name` and `owner_suffix` (API 0.28.0) instead of `owner_name`.
+- `RegisterForm` tests get a 15-second timeout; typing a whole sign-up with user-event takes several seconds.
+
 ## [0.8.1] - 2026-12-11
 ### Changed
 - Postal code on `/register` is now automatic. It fills in when the city or municipality is chosen, and switches to the barangay's own code where it has one (for example Malanday, Marikina is 1805). The field is read-only, with a "Use a different postal code" button for the rare case it is wrong. For the 31 towns with no code on file, the owner types it.

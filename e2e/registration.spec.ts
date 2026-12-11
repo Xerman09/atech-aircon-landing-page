@@ -51,7 +51,11 @@ test.describe("business registration", () => {
     await page.getByRole("combobox", { name: "Filter barangay" }).fill("malanday");
     await page.getByRole("option", { name: "Malanday" }).click();
     await expect(page.getByLabel("Postal code")).toHaveValue("1805");
-    await page.getByLabel("Your full name").fill("Maria Santos");
+    await page.getByLabel("First name").fill("Maria");
+    await page.getByLabel("Middle name").fill("Reyes");
+    await page.getByLabel("Last name").fill("Santos");
+    await page.getByRole("button", { name: /^Suffix/ }).click();
+    await page.getByRole("option", { name: "Jr.", exact: true }).click();
     await page.getByLabel("Email").fill(`owner+${id}@example.test`);
     await page.getByLabel("Mobile number").fill("0917 123 4567");
     await page.getByLabel("Password", { exact: true }).fill("Aircon2026pass");
@@ -81,7 +85,7 @@ test.describe("business registration", () => {
     const id = unique();
     const slug = `e2e-taken-${id}`;
     const res = await request.post("http://localhost:8000/v1/public/register", {
-      data: { business_name: `Taken ${id}`, slug, owner_name: "Juan Dela Cruz", email: `taken+${id}@example.test`, phone: "0918 555 0287", password: "Aircon2026pass", city: "Pasig", accept_terms: true },
+      data: { business_name: `Taken ${id}`, slug, owner_first_name: "Juan", owner_last_name: "Dela Cruz", email: `taken+${id}@example.test`, phone: "0918 555 0287", password: "Aircon2026pass", city: "Pasig", accept_terms: true },
     });
     expect(res.status()).toBe(201);
 

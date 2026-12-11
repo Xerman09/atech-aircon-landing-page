@@ -51,7 +51,8 @@ async function fillValid(user: ReturnType<typeof userEvent.setup>) {
   await pick(user, "Province", "Metro Manila");
   await pick(user, "City or municipality", "City of Marikina");
   await pick(user, "Barangay", "Malanday");
-  await user.type(screen.getByLabelText("Your full name"), "Maria Santos");
+  await user.type(screen.getByLabelText("First name"), "Maria");
+  await user.type(screen.getByLabelText("Last name"), "Santos");
   await user.type(screen.getByLabelText("Email"), "maria@coolbreeze.test");
   await user.type(screen.getByLabelText("Mobile number"), "0917 123 4567");
   await user.type(screen.getByLabelText("Password"), "Aircon2026pass");
@@ -65,7 +66,8 @@ beforeEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("RegisterForm", () => {
+// These tests type whole sign-ups with user-event, which takes several seconds each.
+describe("RegisterForm", { timeout: 15_000 }, () => {
   it("narrows city and barangay by the place above and fills the postal code", async () => {
     mockFetch(slugOk);
     const user = userEvent.setup();
@@ -200,7 +202,7 @@ describe("RegisterForm", () => {
     await user.click(screen.getByRole("button", { name: /create my workspace/i }));
     expect(await screen.findByRole("heading", { name: "Cool Breeze Aircon is registered" })).toBeInTheDocument();
     const post = fetcher.mock.calls.find(([u]) => String(u).endsWith("/public/register"));
-    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ slug: "cool-breeze-aircon", accept_terms: true, plan: "free", province: "Metro Manila", city: "City of Marikina", barangay: "Malanday", postal_code: "1805" });
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ slug: "cool-breeze-aircon", accept_terms: true, plan: "free", province: "Metro Manila", city: "City of Marikina", barangay: "Malanday", postal_code: "1805", owner_first_name: "Maria", owner_middle_name: null, owner_last_name: "Santos", owner_suffix: null });
     await act(async () => {
       vi.advanceTimersByTime(3000);
     });

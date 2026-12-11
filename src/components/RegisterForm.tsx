@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api";
 import { plans } from "@/lib/content";
 import {
   FIELD_ORDER,
+  NAME_SUFFIXES,
   adminLoginUrl,
   checkSlug,
   isPlanId,
@@ -37,7 +38,10 @@ const LABELS: Record<RegistrationField, string> = {
   city: "City or municipality",
   province: "Province",
   postal_code: "Postal code",
-  owner_name: "Your full name",
+  owner_first_name: "First name",
+  owner_middle_name: "Middle name",
+  owner_last_name: "Last name",
+  owner_suffix: "Suffix",
   email: "Email",
   phone: "Mobile number",
   password: "Password",
@@ -60,7 +64,10 @@ export function RegisterForm() {
     business_name: "",
     slug: "",
     logo: null,
-    owner_name: "",
+    owner_first_name: "",
+    owner_middle_name: "",
+    owner_last_name: "",
+    owner_suffix: "",
     email: "",
     phone: "",
     password: "",
@@ -482,9 +489,20 @@ export function RegisterForm() {
       </Fieldset>
 
       <Fieldset legend="Account owner">
-        <Field id="reg-owner_name" label={LABELS.owner_name} error={errors.owner_name}>
-          {(p) => <input {...p} type="text" autoComplete="name" value={values.owner_name} onChange={(e) => set("owner_name", e.target.value)} onBlur={() => blur("owner_name")} className={inputClass} />}
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="reg-owner_first_name" label={LABELS.owner_first_name} error={errors.owner_first_name}>
+            {(p) => <input {...p} type="text" autoComplete="given-name" maxLength={60} value={values.owner_first_name} onChange={(e) => set("owner_first_name", e.target.value)} onBlur={() => blur("owner_first_name")} className={inputClass} />}
+          </Field>
+          <Field id="reg-owner_middle_name" label={LABELS.owner_middle_name} optional error={errors.owner_middle_name}>
+            {(p) => <input {...p} type="text" autoComplete="additional-name" maxLength={60} value={values.owner_middle_name} onChange={(e) => set("owner_middle_name", e.target.value)} onBlur={() => blur("owner_middle_name")} className={inputClass} />}
+          </Field>
+          <Field id="reg-owner_last_name" label={LABELS.owner_last_name} error={errors.owner_last_name}>
+            {(p) => <input {...p} type="text" autoComplete="family-name" maxLength={60} value={values.owner_last_name} onChange={(e) => set("owner_last_name", e.target.value)} onBlur={() => blur("owner_last_name")} className={inputClass} />}
+          </Field>
+          <SelectField id="reg-owner_suffix" error={errors.owner_suffix}>
+            <Combobox label={`${LABELS.owner_suffix} (optional)`} allLabel="None" placeholder="Type to search suffixes" options={[...NAME_SUFFIXES]} value={values.owner_suffix} onChange={(v) => set("owner_suffix", v)} />
+          </SelectField>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="reg-email" label={LABELS.email} error={errors.email}>
             {(p) => <input {...p} type="email" autoComplete="email" inputMode="email" value={values.email} onChange={(e) => set("email", e.target.value)} onBlur={() => blur("email")} className={inputClass} />}

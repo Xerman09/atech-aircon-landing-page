@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { adminLoginUrl, checkSlug, emailError, passwordError, phoneError, slugError, submitRegistration, suggestSlug, validateAll, type RegistrationValues } from "./registration";
+import { adminLoginUrl, ownerFullName, validateField, checkSlug, emailError, passwordError, phoneError, slugError, submitRegistration, suggestSlug, validateAll, type RegistrationValues } from "./registration";
 
 const valid: RegistrationValues = {
   business_name: "Cool Breeze Aircon",
   slug: "cool-breeze",
-  owner_name: "Maria Santos",
+  owner_first_name: "Maria",
+  owner_middle_name: "",
+  owner_last_name: "Santos",
+  owner_suffix: "",
   email: "maria@coolbreeze.test",
   phone: "0917 123 4567",
   password: "Aircon2026pass",
@@ -52,8 +55,8 @@ describe("field rules", () => {
 
   it("validateAll returns nothing for valid input and every problem for empty input", () => {
     expect(validateAll(valid)).toEqual({});
-    const errors = validateAll({ ...valid, business_name: "", slug: "", owner_name: "", email: "", phone: "", password: "", barangay: "", city: "", province: "", accept_terms: false });
-    expect(Object.keys(errors).sort()).toEqual(["accept_terms", "barangay", "business_name", "city", "email", "owner_name", "password", "phone", "province", "slug"]);
+    const errors = validateAll({ ...valid, business_name: "", slug: "", owner_first_name: "", owner_last_name: "", email: "", phone: "", password: "", barangay: "", city: "", province: "", accept_terms: false });
+    expect(Object.keys(errors).sort()).toEqual(["accept_terms", "barangay", "business_name", "city", "email", "owner_first_name", "owner_last_name", "password", "phone", "province", "slug"]);
     expect(validateAll({ ...valid, province: "Atlantis" }).province).toBe("Choose a province from the list.");
     expect(validateAll({ ...valid, postal_code: "24A1" }).postal_code).toBe("Enter the 4-digit postal code.");
     expect(validateAll({ ...valid, postal_code: "2441", address_line: "12 Rizal St." })).toEqual({});
@@ -76,7 +79,8 @@ describe("API calls", () => {
     expect(url).toBe("https://api.test/v1/public/register");
     expect(init.method).toBe("POST");
     const body = JSON.parse(init.body);
-    expect(body).toMatchObject({ business_name: "Cool Breeze Aircon", address_line: "12 Rizal St.", barangay: "Malanday", city: "Marikina", province: "Metro Manila", postal_code: null, bot_token: "tok", accept_terms: true });
+    expect(body).not.toHaveProperty("owner_name");
+    expect(body).toMatchObject({ owner_first_name: "Maria", owner_middle_name: null, owner_last_name: "Santos", owner_suffix: null, business_name: "Cool Breeze Aircon", address_line: "12 Rizal St.", barangay: "Malanday", city: "Marikina", province: "Metro Manila", postal_code: null, bot_token: "tok", accept_terms: true });
   });
 
   it("surfaces server field errors", async () => {
@@ -104,5 +108,17 @@ describe("adminLoginUrl", () => {
   });
   it("builds the tenant admin login URL", () => {
     expect(adminLoginUrl("cool-breeze", "https://aircon-atech-app.vercel.app/")).toBe("https://aircon-atech-app.vercel.app/sites/cool-breeze/admin/login");
+  });
+  it("checks each part of the owner's name", () => {
+    expect(validateField("owner_first_name", { ...valid, owner_first_name: " " })).toBe("Enter your first name.");
+    expect(validateField("owner_last_name", { ...valid, owner_last_name: "" })).toBe("Enter your last name.");
+    expect(validateField("owner_middle_name", { ...valid, owner_middle_name: "" })).toBeNull();
+    expect(validateField("owner_first_name", { ...valid, owner_first_name: "Ma. Cristina" })).toBeNull();
+    expect(validateField("owner_last_name", { ...valid, owner_last_name: "O'Neil-Dela Cruz" })).toBeNull();
+    expect(validateField("owner_last_name", { ...valid, owner_last_name: "Peñaflor" })).toBeNull();
+    expect(validateField("owner_first_name", { ...valid, owner_first_name: "Maria2" })).toMatch(/letters/);
+    expect(validateField("owner_suffix", { ...valid, owner_suffix: "Esq." })).toBe("Choose a suffix from the list.");
+    expect(validateField("owner_suffix", { ...valid, owner_suffix: "Jr." })).toBeNull();
+    expect(ownerFullName({ owner_first_name: " Juan ", owner_middle_name: "", owner_last_name: "Dela  Cruz", owner_suffix: "Jr." })).toBe("Juan Dela Cruz Jr.");
   });
 });
