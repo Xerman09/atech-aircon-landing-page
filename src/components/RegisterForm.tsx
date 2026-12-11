@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, ImagePlus, Loader2, Trash2, XCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, ImagePlus, Loader2, RotateCw, Trash2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -26,7 +26,7 @@ import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { Turnstile, turnstileSiteKey } from "./Turnstile";
 import { buttonClasses } from "./ui/ButtonLink";
 import { Combobox } from "./ui/Combobox";
-import { PH_PROVINCES } from "@/lib/provinces";
+import { usePhAddress } from "@/lib/ph-address";
 
 const LABELS: Record<RegistrationField, string> = {
   business_name: "Business name",
@@ -156,6 +156,33 @@ export function RegisterForm() {
     const e = validateField(field, values);
     setErrors((prev) => ({ ...prev, [field]: e ?? undefined }));
   };
+
+  const address = usePhAddress(values.province, values.city);
+  const [autoZip, setAutoZip] = useState("");
+
+  /** Picking a place clears the fields below it and any error shown for it. */
+  const chooseAddress = (patch: Partial<RegistrationValues>) => {
+    setValues((prev) => ({ ...prev, ...patch }));
+    setErrors((prev) => {
+      const next = { ...prev };
+      for (const k of Object.keys(patch) as RegistrationField[]) next[k] = undefined;
+      return next;
+    });
+  };
+  const chooseProvince = (province: string) => {
+    if (province === values.province) return;
+    const clearZip = values.postal_code === autoZip;
+    chooseAddress({ province, city: "", barangay: "", ...(clearZip ? { postal_code: "" } : {}) });
+    setAutoZip("");
+  };
+  const chooseCity = (city: string) => {
+    if (city === values.city) return;
+    const zip = address.zipFor(city);
+    const replaceZip = values.postal_code === "" || values.postal_code === autoZip;
+    chooseAddress({ city, barangay: "", ...(replaceZip ? { postal_code: zip } : {}) });
+    if (replaceZip) setAutoZip(zip);
+  };
+  const chooseBarangay = (barangay: string) => chooseAddress({ barangay });
 
   const onBotToken = useCallback((t: string | null) => setBotToken(t), []);
 
@@ -344,6 +371,66 @@ export function RegisterForm() {
       </Fieldset>
 
       <Fieldset legend="Business address">
+        {address.status === "error" ? (
+          <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-destructive bg-surface p-4">
+            <FieldError id="reg-address-load-error">We could not load the address list. Check your connection and try again.</FieldError>
+            <button type="button" onClick={address.retry} className={buttonClasses("secondary", "sm")}>
+              <RotateCw aria-hidden="true" className="size-4" />
+              Try again
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField id="reg-province" error={errors.province}>
+                <Combobox
+                  label={LABELS.province}
+                  allLabel="Choose your province"
+                  placeholder="Type to search provinces"
+                  options={address.provinceNames}
+                  loading={address.status === "loading"}
+                  value={values.province}
+                  onChange={chooseProvince}
+                />
+              </SelectField>
+              <SelectField id="reg-city" error={errors.city} hint={values.province ? undefined : "Choose a province first."}>
+                <Combobox
+                  label={LABELS.city}
+                  allLabel="Choose your city or municipality"
+                  placeholder="Type to search cities and towns"
+                  options={address.cityNames}
+                  disabled={!values.province}
+                  value={values.city}
+                  onChange={chooseCity}
+                />
+              </SelectField>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField id="reg-barangay" error={errors.barangay} hint={values.city ? undefined : "Choose a city or municipality first."}>
+                {address.barangayStatus === "error" ? (
+                  <button type="button" onClick={address.retry} className={buttonClasses("secondary", "sm")}>
+                    <RotateCw aria-hidden="true" className="size-4" />
+                    Reload barangays
+                  </button>
+                ) : (
+                  <Combobox
+                    label={LABELS.barangay}
+                    allLabel="Choose your barangay"
+                    placeholder="Type to search barangays"
+                    options={address.barangayNames}
+                    loading={address.barangayStatus === "loading"}
+                    disabled={!values.city}
+                    value={values.barangay}
+                    onChange={chooseBarangay}
+                  />
+                )}
+              </SelectField>
+              <Field id="reg-postal_code" label={LABELS.postal_code} optional error={errors.postal_code} hint={values.postal_code && values.postal_code === autoZip ? "Filled in from your city. Change it if yours is different." : undefined}>
+                {(p) => <input {...p} type="text" inputMode="numeric" autoComplete="postal-code" placeholder="e.g. 2426" value={values.postal_code} onChange={(e) => set("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} onBlur={() => blur("postal_code")} className={inputClass} />}
+              </Field>
+            </div>
+          </>
+        )}
         <Field
           id="reg-address_line"
           label={LABELS.address_line}
@@ -353,33 +440,6 @@ export function RegisterForm() {
         >
           {(p) => <input {...p} type="text" autoComplete="address-line1" placeholder="e.g. 12 Rizal St., Purok 3" value={values.address_line} onChange={(e) => set("address_line", e.target.value)} onBlur={() => blur("address_line")} className={inputClass} />}
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="reg-barangay" label={LABELS.barangay} error={errors.barangay}>
-            {(p) => <input {...p} type="text" autoComplete="address-level3" value={values.barangay} onChange={(e) => set("barangay", e.target.value)} onBlur={() => blur("barangay")} className={inputClass} />}
-          </Field>
-          <Field id="reg-city" label={LABELS.city} error={errors.city}>
-            {(p) => <input {...p} type="text" autoComplete="address-level2" value={values.city} onChange={(e) => set("city", e.target.value)} onBlur={() => blur("city")} className={inputClass} />}
-          </Field>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div id="reg-province" tabIndex={-1} className="flex flex-col gap-2 outline-none">
-            <Combobox
-              label={LABELS.province}
-              allLabel="Choose your province"
-              placeholder="Type to search provinces"
-              options={[...PH_PROVINCES]}
-              value={values.province}
-              onChange={(v) => {
-                setValues((prev) => ({ ...prev, province: v }));
-                setErrors((prev) => ({ ...prev, province: validateField("province", { ...values, province: v }) ?? undefined }));
-              }}
-            />
-            {errors.province && <FieldError id="reg-province-error">{errors.province}</FieldError>}
-          </div>
-          <Field id="reg-postal_code" label={LABELS.postal_code} optional error={errors.postal_code}>
-            {(p) => <input {...p} type="text" inputMode="numeric" autoComplete="postal-code" placeholder="e.g. 2441" value={values.postal_code} onChange={(e) => set("postal_code", e.target.value.replace(/\D/g, "").slice(0, 4))} onBlur={() => blur("postal_code")} className={inputClass} />}
-          </Field>
-        </div>
       </Fieldset>
 
       <Fieldset legend="Account owner">
@@ -543,6 +603,17 @@ function Field({
         </div>
       )}
       {error && <FieldError id={errorId as string}>{error}</FieldError>}
+    </div>
+  );
+}
+
+/** Wraps a Combobox so the error summary can focus it and show its error and hint. */
+function SelectField({ id, error, hint, children }: { id: string; error?: string; hint?: string; children: ReactNode }) {
+  return (
+    <div id={id} tabIndex={-1} className="flex flex-col gap-2 outline-none">
+      {children}
+      {hint && !error && <p className="body-6 text-fg-muted">{hint}</p>}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   );
 }

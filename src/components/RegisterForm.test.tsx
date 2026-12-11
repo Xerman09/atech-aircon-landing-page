@@ -6,6 +6,32 @@ let search = new URLSearchParams();
 vi.mock("next/navigation", () => ({ useSearchParams: () => search }));
 
 const { RegisterForm, navigation } = await import("./RegisterForm");
+const { resetPhAddressCache } = await import("@/lib/ph-address");
+
+/** A small slice of the PSGC lists served from /ph-address. */
+const ADDRESS_INDEX = {
+  provinces: [
+    { name: "Metro Manila", slug: "metro-manila", cities: [{ code: "1380700000", name: "City of Marikina", zip: "1800" }, { code: "1381200000", name: "City of Pasig", zip: "1600" }] },
+    { name: "Pangasinan", slug: "pangasinan", cities: [{ code: "0105531000", name: "Rosales", zip: "2426" }] },
+  ],
+};
+const ADDRESS_BARANGAYS: Record<string, Record<string, string[]>> = {
+  "metro-manila": { "1380700000": ["Concepcion Uno", "Malanday"], "1381200000": ["Kapitolyo"] },
+  pangasinan: { "0105531000": ["Carmen East", "Carmen West"] },
+};
+let addressDown = false;
+const addressFile = (url: string): Response | null => {
+  if (!url.startsWith("/ph-address/")) return null;
+  if (addressDown) return new Response("down", { status: 503 });
+  if (url.endsWith("/index.json")) return new Response(JSON.stringify(ADDRESS_INDEX));
+  const slug = /barangays\/([a-z-]+)\.json$/.exec(url)?.[1] ?? "";
+  return new Response(JSON.stringify(ADDRESS_BARANGAYS[slug] ?? {}));
+};
+
+async function pick(user: ReturnType<typeof userEvent.setup>, field: string, option: string) {
+  await user.click(await screen.findByRole("button", { name: new RegExp(`^${field}`) }));
+  await user.click(await screen.findByRole("option", { name: option }));
+}
 
 const ok = (data: unknown, status = 200) => new Response(JSON.stringify({ success: true, data, meta: null, error: null }), { status });
 const fail = (status: number, code: string, message: string, fields?: Record<string, string>) =>
@@ -13,7 +39,7 @@ const fail = (status: number, code: string, message: string, fields?: Record<str
 
 type Handler = (url: string, init?: RequestInit) => Response;
 function mockFetch(handler: Handler) {
-  const fn = vi.fn((url: string, init?: RequestInit) => Promise.resolve(handler(url, init)));
+  const fn = vi.fn((url: string, init?: RequestInit) => Promise.resolve(addressFile(url) ?? handler(url, init)));
   vi.stubGlobal("fetch", fn);
   return fn;
 }
@@ -22,11 +48,9 @@ const slugOk: Handler = (url) => ok({ slug: url.split("/").pop(), available: tru
 
 async function fillValid(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Business name"), "Cool Breeze Aircon");
-  await user.type(screen.getByLabelText("Barangay"), "Malanday");
-  await user.type(screen.getByLabelText("City or municipality"), "Marikina");
-  await user.click(screen.getByRole("button", { name: /^Province/ }));
-  await user.type(screen.getByRole("combobox", { name: "Filter province" }), "metro");
-  await user.click(screen.getByRole("option", { name: "Metro Manila" }));
+  await pick(user, "Province", "Metro Manila");
+  await pick(user, "City or municipality", "City of Marikina");
+  await pick(user, "Barangay", "Malanday");
   await user.type(screen.getByLabelText("Your full name"), "Maria Santos");
   await user.type(screen.getByLabelText("Email"), "maria@coolbreeze.test");
   await user.type(screen.getByLabelText("Mobile number"), "0917 123 4567");
@@ -36,10 +60,55 @@ async function fillValid(user: ReturnType<typeof userEvent.setup>) {
 
 beforeEach(() => {
   search = new URLSearchParams();
+  addressDown = false;
+  resetPhAddressCache();
   vi.unstubAllGlobals();
 });
 
 describe("RegisterForm", () => {
+  it("narrows city and barangay by the place above and fills the postal code", async () => {
+    mockFetch(slugOk);
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    expect(screen.getByRole("button", { name: /^City or municipality/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Barangay/ })).toBeDisabled();
+
+    await pick(user, "Province", "Pangasinan");
+    await user.click(screen.getByRole("button", { name: /^City or municipality/ }));
+    expect(screen.queryByRole("option", { name: "City of Marikina" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "Rosales" }));
+    expect(screen.getByLabelText(/^Postal code/)).toHaveValue("2426");
+    await pick(user, "Barangay", "Carmen West");
+    expect(screen.getByRole("button", { name: /^Barangay/ })).toHaveTextContent("Carmen West");
+
+    // A different province clears the town, barangay and the postal code we filled in.
+    await pick(user, "Province", "Metro Manila");
+    expect(screen.getByRole("button", { name: /^City or municipality/ })).toHaveTextContent("Choose your city or municipality");
+    expect(screen.getByRole("button", { name: /^Barangay/ })).toBeDisabled();
+    expect(screen.getByLabelText(/^Postal code/)).toHaveValue("");
+  });
+
+  it("keeps a postal code the owner typed when the town changes", async () => {
+    mockFetch(slugOk);
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    await pick(user, "Province", "Metro Manila");
+    await user.type(screen.getByLabelText(/^Postal code/), "1811");
+    await pick(user, "City or municipality", "City of Pasig");
+    expect(screen.getByLabelText(/^Postal code/)).toHaveValue("1811");
+  });
+
+  it("offers a retry when the address list cannot load", async () => {
+    addressDown = true;
+    mockFetch(slugOk);
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    expect(await screen.findByText(/could not load the address list/i)).toBeInTheDocument();
+    addressDown = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: /^Province/ })).toBeInTheDocument();
+  });
+
   it("suggests a page address from the business name and checks availability", async () => {
     const fetcher = mockFetch(slugOk);
     const user = userEvent.setup();
@@ -103,7 +172,7 @@ describe("RegisterForm", () => {
     await user.click(screen.getByRole("button", { name: /create my workspace/i }));
     expect(await screen.findByRole("heading", { name: "Cool Breeze Aircon is registered" })).toBeInTheDocument();
     const post = fetcher.mock.calls.find(([u]) => String(u).endsWith("/public/register"));
-    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ slug: "cool-breeze-aircon", accept_terms: true, plan: "free" });
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ slug: "cool-breeze-aircon", accept_terms: true, plan: "free", province: "Metro Manila", city: "City of Marikina", barangay: "Malanday", postal_code: "1800" });
     await act(async () => {
       vi.advanceTimersByTime(3000);
     });

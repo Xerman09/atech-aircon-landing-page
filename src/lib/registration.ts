@@ -115,9 +115,9 @@ export function validateField(field: RegistrationField, values: RegistrationValu
     case "address_line":
       return values.address_line.trim().length > 255 ? "Use at most 255 characters." : null;
     case "barangay":
-      return values.barangay.trim() ? (values.barangay.trim().length > 100 ? "Use at most 100 characters." : null) : "Enter your barangay.";
+      return values.barangay.trim() ? (values.barangay.trim().length > 100 ? "Use at most 100 characters." : null) : "Choose your barangay.";
     case "city":
-      return values.city.trim() ? (values.city.trim().length > 100 ? "Use at most 100 characters." : null) : "Enter your city or municipality.";
+      return values.city.trim() ? (values.city.trim().length > 100 ? "Use at most 100 characters." : null) : "Choose your city or municipality.";
     case "province":
       return !values.province ? "Choose your province." : (PH_PROVINCES as readonly string[]).includes(values.province) ? null : "Choose a province from the list.";
     case "postal_code": {

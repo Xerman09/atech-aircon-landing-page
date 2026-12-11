@@ -40,11 +40,16 @@ test.describe("business registration", () => {
     await expect(page.getByText(/shop-logo\.png/i)).toBeVisible();
 
     await page.getByLabel("Street address").fill("12 Rizal St.");
-    await page.getByLabel("Barangay").fill("Malanday");
-    await page.getByLabel("City or municipality").fill("Marikina");
     await page.getByRole("button", { name: /^Province/ }).click();
     await page.getByRole("combobox", { name: "Filter province" }).fill("metro");
     await page.getByRole("option", { name: "Metro Manila" }).click();
+    await page.getByRole("button", { name: /^City or municipality/ }).click();
+    await page.getByRole("combobox", { name: "Filter city or municipality" }).fill("marikina");
+    await page.getByRole("option", { name: "City of Marikina" }).click();
+    await expect(page.getByLabel("Postal code")).toHaveValue("1800");
+    await page.getByRole("button", { name: /^Barangay/ }).click();
+    await page.getByRole("combobox", { name: "Filter barangay" }).fill("malanday");
+    await page.getByRole("option", { name: "Malanday" }).click();
     await page.getByLabel("Postal code").fill("1805");
     await page.getByLabel("Your full name").fill("Maria Santos");
     await page.getByLabel("Email").fill(`owner+${id}@example.test`);

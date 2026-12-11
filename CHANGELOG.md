@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.8.0] - 2026-12-11
+### Changed
+- `/register` address: Province, City or municipality and Barangay are now linked, searchable dropdowns. Each list shows only places inside the one chosen above it, and changing a place clears the ones below. Lists come from the PSGC (Philippine Statistics Authority): 83 provinces including Metro Manila, 1,642 cities and municipalities, 42,027 barangays.
+- Postal code fills in from the chosen city when PSGC has one; the owner can still change it, and a code they typed is kept.
+- Loading and error states: the dropdowns show loading while lists download, and a "Try again" button appears if they fail.
+### Added
+- `public/ph-address/index.json` (provinces with their towns and postal codes, about 80 KB, loaded once) and `public/ph-address/barangays/{province}.json` (loaded when a province is picked).
+- `scripts/build-ph-address.py` rebuilds those files and the API's `data/ph-address.json` from psgc.cloud (`--fetch RAW_DIR`).
+- `src/lib/ph-address.ts`: loader with caching and the `usePhAddress` hook.
+- Tests: lists narrow by the place above, postal code fill and keep, retry on load failure, chosen address sent (61 passing); e2e picks the address from the dropdowns.
+
 ## [0.7.1] - 2026-12-11
 ### Added
 - `src/lib/slug-policy-sync.test.ts` checks that this app's shop-address rules match the API's `SlugPolicy.php`: the same reserved names, the same 3-40 character limit and the same allowed characters. It reads `../api/src/Registration/SlugPolicy.php` (or `SLUG_POLICY_PATH`) and is skipped when the api checkout is not next to this one. A mismatch could otherwise make a registered shop's subdomain show "not found". 58 tests passing.
