@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { adminLoginUrl, ownerFullName, validateField, checkSlug, emailError, passwordError, phoneError, slugError, submitRegistration, suggestSlug, validateAll, type RegistrationValues } from "./registration";
+import { PASSWORD_RULES, adminLoginUrl, ownerFullName, validateField, checkSlug, emailError, passwordError, phoneError, slugError, submitRegistration, suggestSlug, validateAll, type RegistrationValues } from "./registration";
 
 const valid: RegistrationValues = {
   business_name: "Cool Breeze Aircon",
@@ -10,7 +10,7 @@ const valid: RegistrationValues = {
   owner_suffix: "",
   email: "maria@coolbreeze.test",
   phone: "0917 123 4567",
-  password: "Aircon2026pass",
+  password: "Aircon#2026Pass",
   address_line: "",
   barangay: "Malanday",
   city: "Marikina",
@@ -39,9 +39,15 @@ describe("slug rules (mirror the API)", () => {
 
 describe("field rules", () => {
   it("checks password policy", () => {
-    expect(passwordError("short1")).toMatch(/10 characters/);
-    expect(passwordError("onlyletterspass")).toMatch(/letter and one number/);
-    expect(passwordError("Aircon2026pass")).toBeNull();
+    expect(passwordError("")).toBe("Enter a password.");
+    expect(passwordError("Short#1a")).toMatch(/12 characters/);
+    expect(passwordError("aircon#2026pass")).toMatch(/uppercase/);
+    expect(passwordError("AIRCON#2026PASS")).toMatch(/lowercase/);
+    expect(passwordError("Aircon#Cooling!")).toMatch(/number/);
+    expect(passwordError("Aircon2026Pass1")).toMatch(/symbol/);
+    expect(passwordError("Aircon#2026Pass")).toBeNull();
+    expect(passwordError("Ñandú#26ab")).toMatch(/12 characters/);
+    expect(passwordError("Ñandú#2026Passé")).toBeNull();
   });
 
   it("checks phone and email", () => {
@@ -120,5 +126,18 @@ describe("adminLoginUrl", () => {
     expect(validateField("owner_suffix", { ...valid, owner_suffix: "Esq." })).toBe("Choose a suffix from the list.");
     expect(validateField("owner_suffix", { ...valid, owner_suffix: "Jr." })).toBeNull();
     expect(ownerFullName({ owner_first_name: " Juan ", owner_middle_name: "", owner_last_name: "Dela  Cruz", owner_suffix: "Jr." })).toBe("Juan Dela Cruz Jr.");
+  });
+  it("keeps the owner's name and email out of the password", () => {
+    const ctx = { owner_first_name: "Maria", owner_middle_name: "", owner_last_name: "Dela Cruz", email: "cool.breeze@example.test" };
+    expect(passwordError("Maria#2026Pass", ctx)).toBe("Do not use your name or email in your password.");
+    expect(passwordError("xCRUZ#2026Pass", ctx)).toBe("Do not use your name or email in your password.");
+    expect(passwordError("Breeze#2026Pass", ctx)).toBe("Do not use your name or email in your password.");
+    expect(passwordError("Aircon#2026Pass", ctx)).toBeNull();
+    // validateField passes the form's own name and email.
+    expect(validateField("password", { ...valid, password: "Santos#2026Pass" })).toMatch(/name or email/);
+    const met = (pw: string) => PASSWORD_RULES.filter((r) => r.met(pw, ctx)).map((r) => r.id);
+    expect(met("")).toEqual([]);
+    expect(met("abc")).toEqual(["lower", "personal"]);
+    expect(met("Aircon#2026Pass")).toEqual(["length", "upper", "lower", "number", "symbol", "personal"]);
   });
 });

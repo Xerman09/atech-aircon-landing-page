@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, ImagePlus, Loader2, Pencil, RotateCw, Trash2, XCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, CheckCircle2, Eye, EyeOff, ImagePlus, Loader2, Pencil, RotateCw, Trash2, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { plans } from "@/lib/content";
 import {
   FIELD_ORDER,
   NAME_SUFFIXES,
+  PASSWORD_RULES,
   adminLoginUrl,
   checkSlug,
   isPlanId,
@@ -511,7 +512,7 @@ export function RegisterForm() {
             {(p) => <input {...p} type="tel" autoComplete="tel" inputMode="tel" value={values.phone} onChange={(e) => set("phone", e.target.value)} onBlur={() => blur("phone")} className={inputClass} />}
           </Field>
         </div>
-        <Field id="reg-password" label={LABELS.password} error={errors.password} hint="At least 10 characters with a letter and a number">
+        <Field id="reg-password" label={LABELS.password} error={errors.password} status={<PasswordChecklist password={values.password} context={values} />}>
           {(p) => (
             <div className="relative">
               <input
@@ -660,6 +661,31 @@ function Field({
         </div>
       )}
       {error && <FieldError id={errorId as string}>{error}</FieldError>}
+    </div>
+  );
+}
+
+/** Live list of the password rules, each ticked as soon as it is met. */
+function PasswordChecklist({ password, context }: { password: string; context: RegistrationValues }) {
+  const rules = PASSWORD_RULES.map((r) => ({ ...r, ok: r.met(password, context) }));
+  const metCount = rules.filter((r) => r.ok).length;
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="body-6 text-fg-muted">Your password needs:</p>
+      <ul className="grid gap-1 sm:grid-cols-2" aria-label="Password requirements">
+        {rules.map((r) => (
+          <li key={r.id} data-rule={r.id} data-met={r.ok} className={`flex items-center gap-2 body-6 ${r.ok ? "text-success" : "text-fg-muted"}`}>
+            {r.ok ? <Check aria-hidden="true" className="size-4 shrink-0" /> : <X aria-hidden="true" className="size-4 shrink-0" />}
+            <span>
+              {r.label}
+              <span className="sr-only">{r.ok ? " (done)" : " (not yet)"}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <span role="status" aria-atomic="true" className="sr-only">
+        {password ? `${metCount} of ${rules.length} password requirements met` : ""}
+      </span>
     </div>
   );
 }

@@ -81,11 +81,46 @@ export function slugError(slug: string): string | null {
   return null;
 }
 
-export function passwordError(password: string): string | null {
+/** What a password is checked against so it does not contain the owner's own name or email. */
+export type PasswordContext = Partial<Pick<RegistrationValues, "owner_first_name" | "owner_middle_name" | "owner_last_name" | "email">>;
+
+export const PASSWORD_MIN_LENGTH = 12;
+
+/** Words of 3+ letters from the owner's name and the part of their email before the @, lower-cased. */
+export function personalWords(ctx: PasswordContext): string[] {
+  const local = (ctx.email ?? "").split("@")[0];
+  return [ctx.owner_first_name, ctx.owner_middle_name, ctx.owner_last_name, local]
+    .flatMap((v) => (v ?? "").toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u))
+    .filter((w) => [...w].length >= 3);
+}
+
+export interface PasswordRule {
+  id: "length" | "upper" | "lower" | "number" | "symbol" | "personal";
+  label: string;
+  met: (password: string, ctx: PasswordContext) => boolean;
+}
+
+/** The sign-up password policy, mirrored by the API's PasswordHasher::policyError(). */
+export const PASSWORD_RULES: PasswordRule[] = [
+  { id: "length", label: `At least ${PASSWORD_MIN_LENGTH} characters`, met: (pw) => [...pw].length >= PASSWORD_MIN_LENGTH },
+  { id: "upper", label: "An uppercase letter (A-Z)", met: (pw) => /\p{Lu}/u.test(pw) },
+  { id: "lower", label: "A lowercase letter (a-z)", met: (pw) => /\p{Ll}/u.test(pw) },
+  { id: "number", label: "A number (0-9)", met: (pw) => /\p{N}/u.test(pw) },
+  { id: "symbol", label: "A symbol, such as ! # $ or @", met: (pw) => /[^\p{L}\p{N}\s]/u.test(pw) },
+  {
+    id: "personal",
+    label: "Does not contain your name or email",
+    met: (pw, ctx) => pw !== "" && !personalWords(ctx).some((w) => pw.toLocaleLowerCase().includes(w)),
+  },
+];
+
+export function passwordError(password: string, ctx: PasswordContext = {}): string | null {
   if (!password) return "Enter a password.";
-  if ([...password].length < 10) return "Use at least 10 characters.";
-  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return "Include at least one letter and one number.";
-  return null;
+  const failed = PASSWORD_RULES.filter((r) => !r.met(password, ctx));
+  if (failed.length === 0) return null;
+  if (failed[0].id === "length") return `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
+  if (failed[0].id === "personal") return "Do not use your name or email in your password.";
+  return "Include an uppercase letter, a lowercase letter, a number and a symbol.";
 }
 
 export function phoneError(phone: string): string | null {
@@ -136,7 +171,7 @@ export function validateField(field: RegistrationField, values: RegistrationValu
     case "phone":
       return phoneError(values.phone);
     case "password":
-      return passwordError(values.password);
+      return passwordError(values.password, values);
     case "address_line":
       return values.address_line.trim().length > 255 ? "Use at most 255 characters." : null;
     case "barangay":

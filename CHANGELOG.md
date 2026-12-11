@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.10.0] - 2026-12-11
+### Added
+- Live password checklist on `/register`: each rule shows a tick once it is met, as you type, with one screen-reader status line ("4 of 6 password requirements met").
+### Changed
+- Stronger password rules, matching API 0.29.0: at least 12 characters (was 10), an uppercase letter, a lowercase letter, a number, a symbol, and no part of your name or email (`PASSWORD_RULES` in `src/lib/registration.ts`).
+
 ## [0.9.0] - 2026-12-11
 ### Changed
 - `/register` asks for the owner's name in parts: First name, Middle name (optional), Last name and Suffix (optional searchable list: Jr., Sr., II, III, IV, V). Each part allows letters (accents included), spaces, periods, apostrophes and hyphens, up to 60 characters. The form sends `owner_first_name`, `owner_middle_name`, `owner_last_name` and `owner_suffix` (API 0.28.0) instead of `owner_name`.

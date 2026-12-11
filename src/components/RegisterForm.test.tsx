@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -55,7 +55,7 @@ async function fillValid(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Last name"), "Santos");
   await user.type(screen.getByLabelText("Email"), "maria@coolbreeze.test");
   await user.type(screen.getByLabelText("Mobile number"), "0917 123 4567");
-  await user.type(screen.getByLabelText("Password"), "Aircon2026pass");
+  await user.type(screen.getByLabelText("Password"), "Aircon#2026Pass");
   await user.click(screen.getByRole("checkbox"));
 }
 
@@ -114,6 +114,22 @@ describe("RegisterForm", { timeout: 15_000 }, () => {
     await pick(user, "City or municipality", "City of Pasig");
     expect(postal()).toHaveValue("1600");
     expect(postal()).toHaveAttribute("readonly");
+  });
+
+  it("ticks each password rule as it is met", async () => {
+    mockFetch(slugOk);
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+    const rules = screen.getByRole("list", { name: "Password requirements" });
+    const met = () => within(rules).getAllByRole("listitem").filter((li) => li.dataset.met === "true").map((li) => li.dataset.rule);
+    expect(met()).toEqual([]);
+    await user.type(screen.getByLabelText("First name"), "Maria");
+    await user.type(screen.getByLabelText("Password"), "maria");
+    expect(met()).toEqual(["lower"]);
+    await user.clear(screen.getByLabelText("Password"));
+    await user.type(screen.getByLabelText("Password"), "Aircon#2026Pass");
+    expect(met()).toEqual(["length", "upper", "lower", "number", "symbol", "personal"]);
+    expect(screen.getByText("6 of 6 password requirements met")).toHaveAttribute("role", "status");
   });
 
   it("asks for the postal code when the town has none on file", async () => {
